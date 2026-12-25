@@ -67,7 +67,7 @@
       <div class="bg-white rounded-xl shadow p-4 space-y-2">
         <label class="block text-sm font-bold text-slate-700">1. รหัส LOCATION <span class="text-red-500">*</span></label>
         <div class="flex gap-2">
-          <input id="locationInput" type="text" placeholder="สแกนหรือพิมพ์ เช่น A13-003-04B-01" class="flex-1 border rounded-lg px-3 py-2.5 text-base font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
+          <input id="locationInput" type="text" placeholder="สแกนหรือพิมพ์ เช่น A13-004-04B-01" class="flex-1 border rounded-lg px-3 py-2.5 text-base font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
           <button onclick="openScanner('locationInput', 'สแกนบาร์โค้ด LOCATION')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg font-semibold text-sm whitespace-nowrap">
             สแกน
           </button>
@@ -289,7 +289,10 @@
   <div id="scannerModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="bg-blue-700 text-white px-4 py-3 flex items-center justify-between">
-        <span id="scannerTitle" class="font-bold text-sm">สแกนบาร์โค้ด</span>
+        <div>
+          <div id="scannerTitle" class="font-bold text-sm">สแกนบาร์โค้ด</div>
+          <div id="scannerSub" class="text-[11px] text-blue-100">จัดเส้นบาร์โค้ดให้อยู่กลางกรอบแนวนอน</div>
+        </div>
         <button onclick="closeScanner()" class="text-white text-xl leading-none px-2">&times;</button>
       </div>
       <div class="p-3 bg-black">
@@ -326,6 +329,9 @@
     let allMasters = [];
     let selectedIds = new Set();
     let html5Qr = null;
+    let nativeDetector = null;
+    let nativeLoopId = null;
+    let scanLocked = false;
     let activeScanTarget = null;
     let activeScanLookup = false;
     let torchOn = false;
@@ -365,13 +371,54 @@
       if (name === 'master') loadMasters();
     }
 
-    // ========= Scanner =========
+    // ========= Scanner (Fast Native + html5-qrcode fallback) =========
+    function applyScanResult(decodedText) {
+      if (scanLocked) return;
+      const val = (decodedText || '').trim();
+      if (!val) return;
+      scanLocked = true;
+      document.getElementById('scannerSub').textContent = `อ่านติดแล้ว: ${val}`;
+      document.getElementById(activeScanTarget).value = val;
+      if (activeScanLookup) lookupMaster(val);
+      setTimeout(() => closeScanner(), 180);
+    }
+
+    function startNativeFastLoop() {
+      if (!('BarcodeDetector' in window)) return;
+      try {
+        nativeDetector = new BarcodeDetector({
+          formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'itf']
+        });
+      } catch (_) {
+        nativeDetector = null;
+        return;
+      }
+
+      const tick = async () => {
+        if (scanLocked || !html5Qr) return;
+        const video = document.querySelector('#qrReader video');
+        if (video && video.readyState >= 2 && video.videoWidth > 0) {
+          try {
+            const codes = await nativeDetector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              applyScanResult(codes[0].rawValue);
+              return;
+            }
+          } catch (_) {}
+        }
+        nativeLoopId = requestAnimationFrame(() => setTimeout(tick, 70));
+      };
+      nativeLoopId = requestAnimationFrame(tick);
+    }
+
     async function openScanner(targetInputId, title, shouldLookup = false) {
       activeScanTarget = targetInputId;
       activeScanLookup = shouldLookup;
+      scanLocked = false;
       torchOn = false;
       document.getElementById('torchBtn').textContent = '🔦 ไฟฉาย';
       document.getElementById('scannerTitle').textContent = title;
+      document.getElementById('scannerSub').textContent = 'จัดเส้นบาร์โค้ดให้อยู่กลางกรอบแนวนอน';
       const modal = document.getElementById('scannerModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -379,11 +426,8 @@
       const formats = [
         Html5QrcodeSupportedFormats.CODE_128,
         Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.CODE_93,
-        Html5QrcodeSupportedFormats.CODABAR,
         Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.ITF,
-        Html5QrcodeSupportedFormats.QR_CODE
+        Html5QrcodeSupportedFormats.ITF
       ];
 
       html5Qr = new Html5Qrcode('qrReader', { formatsToSupport: formats, verbose: false });
@@ -393,27 +437,16 @@
         await html5Qr.start(
           { facingMode: 'environment' },
           {
-            fps: 15,
+            fps: 24,
             qrbox: (vw, vh) => isLocation
-              ? { width: Math.min(Math.floor(vw * 0.9), 420), height: Math.min(Math.floor(vh * 0.28), 130) }
-              : { width: Math.min(Math.floor(vw * 0.85), 340), height: Math.min(Math.floor(vh * 0.35), 180) },
+              ? { width: Math.min(Math.floor(vw * 0.96), 460), height: Math.min(Math.floor(vh * 0.2), 95) }
+              : { width: Math.min(Math.floor(vw * 0.9), 380), height: Math.min(Math.floor(vh * 0.3), 150) },
             experimentalFeatures: { useBarCodeDetectorIfSupported: true }
           },
-          (decodedText) => {
-            const val = decodedText.trim();
-            document.getElementById(activeScanTarget).value = val;
-            if (activeScanLookup) lookupMaster(val);
-            closeScanner();
-          },
+          (decodedText) => applyScanResult(decodedText),
           () => {}
         );
-        try {
-          await html5Qr.applyVideoConstraints({
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-            focusMode: 'continuous'
-          });
-        } catch (_) {}
+        startNativeFastLoop();
       } catch (err) {
         alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err + ')');
         closeScanner();
@@ -435,19 +468,35 @@
     async function scanFromPhotoFile(e) {
       const file = e.target.files?.[0];
       e.target.value = '';
-      if (!file || !html5Qr) return;
+      if (!file) return;
       try {
-        const result = await html5Qr.scanFile(file, true);
-        const val = result.trim();
-        document.getElementById(activeScanTarget).value = val;
-        if (activeScanLookup) lookupMaster(val);
-        closeScanner();
+        if ('BarcodeDetector' in window) {
+          const bmp = await createImageBitmap(file);
+          const det = new BarcodeDetector({ formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'itf'] });
+          const res = await det.detect(bmp);
+          if (res && res.length && res[0].rawValue) {
+            applyScanResult(res[0].rawValue);
+            return;
+          }
+        }
+        if (html5Qr) {
+          const result = await html5Qr.scanFile(file, true);
+          applyScanResult(result);
+          return;
+        }
+        throw new Error('no result');
       } catch (err) {
         alert('อ่านบาร์โค้ดจากรูปไม่สำเร็จ ลองถ่ายให้ใกล้และตรงเส้นบาร์โค้ดมากขึ้น');
       }
     }
 
     async function closeScanner() {
+      scanLocked = true;
+      if (nativeLoopId) {
+        cancelAnimationFrame(nativeLoopId);
+        nativeLoopId = null;
+      }
+      nativeDetector = null;
       if (html5Qr) {
         try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {}
         html5Qr = null;
