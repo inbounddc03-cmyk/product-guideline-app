@@ -20,7 +20,9 @@
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
-    .brush-active { touch-action: none; cursor: crosshair; }
+    .canvas-draw { touch-action: none; cursor: crosshair; }
+    .canvas-pan { touch-action: none; cursor: grab; }
+    .canvas-pan:active { cursor: grabbing; }
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
@@ -95,11 +97,11 @@
         </div>
       </div>
 
-      <!-- Photo & Auto Remove BG + Manual Brush -->
+      <!-- Photo & Auto Remove BG + Magic Wand + Manual Brush + Zoom -->
       <div class="bg-white rounded-xl shadow p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <label class="block text-sm font-bold text-slate-700">3. รูปภาพสินค้า (ลบพื้นหลังอัตโนมัติ + ปากกาแต่ง)</label>
-          <span id="bgStatus" class="text-xs text-slate-500"></span>
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-sm font-bold text-slate-700">3. รูปภาพสินค้า (ลบพื้นหลัง + ดูดสีลบ + ซูม)</label>
+          <span id="bgStatus" class="text-xs text-slate-500 text-right"></span>
         </div>
 
         <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImagePicked(event)" />
@@ -123,25 +125,37 @@
               </div>
             </div>
             <div>
-              <p class="text-xs font-semibold text-emerald-700 mb-1">ตัวอย่างที่ตัดพื้นหลังแล้ว (แตะ/ลากเพื่อแต่งได้)</p>
-              <div class="border-2 border-emerald-400 rounded-lg overflow-hidden checkerboard h-60 flex items-center justify-center">
-                <canvas id="bgCanvas" class="max-h-full max-w-full object-contain"></canvas>
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-xs font-semibold text-emerald-700">ตัวอย่างที่ตัดพื้นหลังแล้ว</p>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="adjustZoom(-0.5)" class="px-2 py-0.5 text-xs font-bold bg-slate-200 hover:bg-slate-300 rounded">-</button>
+                  <button type="button" onclick="resetZoom()" id="zoomLabel" class="px-2 py-0.5 text-xs font-mono font-semibold bg-slate-100 border rounded">100%</button>
+                  <button type="button" onclick="adjustZoom(0.5)" class="px-2 py-0.5 text-xs font-bold bg-slate-200 hover:bg-slate-300 rounded">+</button>
+                </div>
+              </div>
+              <div id="canvasViewport" class="border-2 border-emerald-400 rounded-lg overflow-auto checkerboard h-60 relative flex items-center justify-center">
+                <div id="canvasZoomWrap" class="origin-top-left transition-transform duration-100">
+                  <canvas id="bgCanvas" class="block max-w-full max-h-60 object-contain"></canvas>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Brush Toolbar -->
+          <!-- Toolbar -->
           <div class="bg-slate-50 border rounded-xl p-3 space-y-3">
-            <div class="flex flex-wrap gap-2 items-center">
-              <span class="text-xs font-bold text-slate-700 mr-1">เครื่องมือแต่งรูป:</span>
-              <button type="button" onclick="setBrushMode('auto')" id="brushBtn-auto" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700">
-                ✨ อัตโนมัติ
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <span class="text-xs font-bold text-slate-700 mr-1">เครื่องมือ:</span>
+              <button type="button" onclick="setBrushMode('magic')" id="brushBtn-magic" class="px-3 py-1.5 rounded-lg text-xs font-semibold">
+                🪄 ดูดสีลบ
               </button>
-              <button type="button" onclick="setBrushMode('erase')" id="brushBtn-erase" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white">
+              <button type="button" onclick="setBrushMode('erase')" id="brushBtn-erase" class="px-3 py-1.5 rounded-lg text-xs font-semibold">
                 🧹 ปากกาลบ
               </button>
-              <button type="button" onclick="setBrushMode('restore')" id="brushBtn-restore" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">
-                ✏️ ปากกาเติม (กู้คืน)
+              <button type="button" onclick="setBrushMode('restore')" id="brushBtn-restore" class="px-3 py-1.5 rounded-lg text-xs font-semibold">
+                ✏️ ปากกาเติม
+              </button>
+              <button type="button" onclick="setBrushMode('pan')" id="brushBtn-pan" class="px-3 py-1.5 rounded-lg text-xs font-semibold">
+                ✋ เลื่อนดู
               </button>
               <button type="button" onclick="undoCanvas()" id="undoBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border text-slate-700 disabled:opacity-40" disabled>
                 ↩️ ย้อนกลับ (<span id="undoCount">0</span>)
@@ -151,7 +165,24 @@
               </button>
             </div>
 
-            <div class="grid sm:grid-cols-2 gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-white border rounded-lg px-3 py-2">
+              <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" id="magicContiguous" checked class="accent-purple-600" />
+                ดูดสีลบเฉพาะจุดที่เชื่อมติดกัน (ปิด = ลบสีนี้ทั้งภาพ)
+              </label>
+              <span id="pickedColorBadge" class="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-600">
+                <span id="pickedSwatch" class="w-4 h-4 rounded border border-slate-400 inline-block bg-white"></span>
+                สีที่ดูด
+              </span>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="magicTolSlider">ระยะดูดสีลบ: <span id="magicTolVal">42</span></label>
+                </div>
+                <input id="magicTolSlider" type="range" min="8" max="120" value="42" class="w-full accent-purple-600" oninput="document.getElementById('magicTolVal').textContent=this.value" />
+              </div>
               <div>
                 <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
                   <label for="brushSizeSlider">ขนาดหัวปากกา: <span id="brushSizeVal">22</span> px</label>
@@ -160,10 +191,10 @@
               </div>
               <div>
                 <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                  <label for="toleranceSlider">Tolerance ตัดอัตโนมัติ: <span id="tolVal">38</span></label>
-                  <button type="button" onclick="toggleOriginalUse()" id="toggleUseOrigBtn" class="text-blue-600 underline">ใช้ภาพต้นฉบับแทน</button>
+                  <label for="toleranceSlider">ตัดอัตโนมัติ: <span id="tolVal">38</span></label>
+                  <button type="button" onclick="toggleOriginalUse()" id="toggleUseOrigBtn" class="text-blue-600 underline">ใช้ภาพต้นฉบับ</button>
                 </div>
-                <input id="toleranceSlider" type="range" min="10" max="110" value="38" class="w-full accent-emerald-600" oninput="document.getElementById('tolVal').textContent=this.value; runRemoveBg(false);" />
+                <input id="toleranceSlider" type="range" min="10" max="110" value="38" class="w-full accent-emerald-600" oninput="document.getElementById('tolVal').textContent=this.value; runRemoveBg(true);" />
               </div>
             </div>
 
@@ -292,15 +323,18 @@
     let origImageObj = null;
     let origOffscreenCanvas = null;
     let useOriginalImage = false;
-    let brushMode = 'auto'; // 'auto' | 'erase' | 'restore'
+    let brushMode = 'magic'; // 'magic' | 'erase' | 'restore' | 'pan'
+    let zoomLevel = 1;
     let isDrawing = false;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
     let lastPt = null;
     let undoStack = [];
     const MAX_UNDO = 12;
     let lookupTimer = null;
 
     window.addEventListener('DOMContentLoaded', async () => {
-      setupCanvasBrushEvents();
+      setupCanvasEvents();
       await Promise.all([loadMasters(), loadItems()]);
       const el = document.getElementById('connStatus');
       el.textContent = 'เชื่อมต่อ Supabase แล้ว';
@@ -387,7 +421,43 @@
       }
     }
 
-    // ========= Image, Auto Remove BG & Manual Brush =========
+    // ========= Zoom =========
+    function adjustZoom(delta) {
+      zoomLevel = Math.min(3.5, Math.max(1, Number((zoomLevel + delta).toFixed(1))));
+      applyZoom();
+    }
+
+    function resetZoom() {
+      zoomLevel = 1;
+      applyZoom();
+      const vp = document.getElementById('canvasViewport');
+      vp.scrollLeft = 0;
+      vp.scrollTop = 0;
+    }
+
+    function applyZoom() {
+      const canvas = document.getElementById('bgCanvas');
+      const wrap = document.getElementById('canvasZoomWrap');
+      document.getElementById('zoomLabel').textContent = `${Math.round(zoomLevel * 100)}%`;
+      if (zoomLevel === 1) {
+        canvas.style.width = '';
+        canvas.style.height = '';
+        canvas.classList.add('max-w-full', 'max-h-60');
+        wrap.style.display = 'flex';
+        wrap.style.alignItems = 'center';
+        wrap.style.justifyContent = 'center';
+      } else {
+        const baseW = canvas.clientWidth || 300;
+        const baseH = canvas.clientHeight || 200;
+        canvas.classList.remove('max-w-full', 'max-h-60');
+        canvas.style.width = `${Math.round(baseW * (zoomLevel / (canvas._zoomRef || 1)))}px`;
+        canvas.style.height = 'auto';
+        canvas._zoomRef = zoomLevel;
+        wrap.style.display = 'inline-block';
+      }
+    }
+
+    // ========= Image & Auto Remove BG =========
     function handleImagePicked(e) {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -399,11 +469,12 @@
           useOriginalImage = false;
           undoStack = [];
           updateUndoUI();
-          document.getElementById('toggleUseOrigBtn').textContent = 'ใช้ภาพต้นฉบับแทน';
+          document.getElementById('toggleUseOrigBtn').textContent = 'ใช้ภาพต้นฉบับ';
           document.getElementById('origPreview').src = ev.target.result;
           document.getElementById('previewBox').classList.remove('hidden');
+          resetZoom();
           runRemoveBg(true);
-          setBrushMode('erase');
+          setBrushMode('magic');
         };
         img.src = ev.target.result;
       };
@@ -414,6 +485,13 @@
     function runRemoveBg(resetHistory = true) {
       if (!origImageObj) return;
       const canvas = document.getElementById('bgCanvas');
+      canvas._zoomRef = 1;
+      zoomLevel = 1;
+      canvas.style.width = '';
+      canvas.style.height = '';
+      canvas.classList.add('max-w-full', 'max-h-60');
+      document.getElementById('zoomLabel').textContent = '100%';
+
       const ctx = canvas.getContext('2d');
       const maxDim = 900;
       let w = origImageObj.width, h = origImageObj.height;
@@ -425,7 +503,6 @@
       canvas.width = w;
       canvas.height = h;
 
-      // เก็บภาพต้นฉบับขนาดเท่า canvas สำหรับโหมดปากกาเติม (Restore)
       origOffscreenCanvas = document.createElement('canvas');
       origOffscreenCanvas.width = w;
       origOffscreenCanvas.height = h;
@@ -455,44 +532,103 @@
       br /= samplePts.length; bg /= samplePts.length; bb /= samplePts.length;
 
       for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.sqrt(
-          (d[i] - br) ** 2 +
-          (d[i + 1] - bg) ** 2 +
-          (d[i + 2] - bb) ** 2
-        );
-        if (dist < tol) {
-          d[i + 3] = 0;
-        } else if (dist < tol + 18) {
-          d[i + 3] = Math.round(((dist - tol) / 18) * 255);
-        }
+        const dist = Math.sqrt((d[i] - br) ** 2 + (d[i + 1] - bg) ** 2 + (d[i + 2] - bb) ** 2);
+        if (dist < tol) d[i + 3] = 0;
+        else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
       }
       ctx.putImageData(imgData, 0, 0);
-      document.getElementById('bgStatus').textContent = 'ตัดพื้นหลังอัตโนมัติแล้ว';
+      document.getElementById('bgStatus').textContent = 'ตัดอัตโนมัติแล้ว (แตะ "ดูดสีลบ" เพื่อเก็บพื้นไม้)';
       if (resetHistory) { undoStack = []; updateUndoUI(); }
     }
 
+    // ========= Magic Wand Color Eraser =========
+    function magicEraseAt(startX, startY) {
+      const canvas = document.getElementById('bgCanvas');
+      const w = canvas.width, h = canvas.height;
+      const x0 = Math.max(0, Math.min(w - 1, Math.floor(startX)));
+      const y0 = Math.max(0, Math.min(h - 1, Math.floor(startY)));
+
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      const idx0 = (y0 * w + x0) * 4;
+      if (d[idx0 + 3] === 0) return;
+
+      const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2];
+      document.getElementById('pickedSwatch').style.backgroundColor = `rgb(${tr},${tg},${tb})`;
+      document.getElementById('pickedColorBadge').lastChild.textContent = ` #${[tr,tg,tb].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}`;
+
+      const tol = Number(document.getElementById('magicTolSlider').value);
+      const contiguous = document.getElementById('magicContiguous').checked;
+
+      const colorDist = (i) => Math.sqrt((d[i] - tr) ** 2 + (d[i + 1] - tg) ** 2 + (d[i + 2] - tb) ** 2);
+
+      let removedCount = 0;
+      if (!contiguous) {
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const dist = colorDist(i);
+          if (dist <= tol) { d[i + 3] = 0; removedCount++; }
+          else if (dist <= tol + 16) { d[i + 3] = Math.round(((dist - tol) / 16) * d[i + 3]); }
+        }
+      } else {
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+        const startIdx = y0 * w + x0;
+        visited[startIdx] = 1;
+        queue[tail++] = startIdx;
+
+        while (head < tail) {
+          const p = queue[head++];
+          const i = p * 4;
+          if (d[i + 3] === 0) continue;
+          const dist = colorDist(i);
+          if (dist <= tol) {
+            d[i + 3] = 0;
+            removedCount++;
+            const px = p % w, py = (p / w) | 0;
+            if (px > 0 && !visited[p - 1]) { visited[p - 1] = 1; queue[tail++] = p - 1; }
+            if (px < w - 1 && !visited[p + 1]) { visited[p + 1] = 1; queue[tail++] = p + 1; }
+            if (py > 0 && !visited[p - w]) { visited[p - w] = 1; queue[tail++] = p - w; }
+            if (py < h - 1 && !visited[p + w]) { visited[p + w] = 1; queue[tail++] = p + w; }
+          } else if (dist <= tol + 16) {
+            d[i + 3] = Math.round(((dist - tol) / 16) * d[i + 3]);
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      document.getElementById('bgStatus').textContent = `ดูดสีลบออกแล้ว (${removedCount.toLocaleString()} px)`;
+    }
+
+    // ========= Brush & Pan =========
     function setBrushMode(mode) {
       brushMode = mode;
       const canvas = document.getElementById('bgCanvas');
-      canvas.classList.toggle('brush-active', mode === 'erase' || mode === 'restore');
+      canvas.classList.remove('canvas-draw', 'canvas-pan');
+      if (mode === 'pan') canvas.classList.add('canvas-pan');
+      else canvas.classList.add('canvas-draw');
 
-      const map = {
-        auto: 'bg-slate-200 text-slate-700',
-        erase: 'bg-rose-50 text-rose-700 border border-rose-200',
-        restore: 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-      };
-      ['auto', 'erase', 'restore'].forEach(m => {
+      const modes = ['magic', 'erase', 'restore', 'pan'];
+      modes.forEach(m => {
         const btn = document.getElementById(`brushBtn-${m}`);
-        const activeCls = m === 'erase' ? 'bg-rose-600 text-white ring-2 ring-rose-300'
+        const activeCls = m === 'magic' ? 'bg-purple-600 text-white ring-2 ring-purple-300'
+          : m === 'erase' ? 'bg-rose-600 text-white ring-2 ring-rose-300'
           : m === 'restore' ? 'bg-emerald-600 text-white ring-2 ring-emerald-300'
-          : 'bg-blue-600 text-white ring-2 ring-blue-300';
-        const idleCls = m === 'erase' ? 'bg-rose-100 text-rose-700'
+          : 'bg-slate-800 text-white ring-2 ring-slate-400';
+        const idleCls = m === 'magic' ? 'bg-purple-100 text-purple-800'
+          : m === 'erase' ? 'bg-rose-100 text-rose-700'
           : m === 'restore' ? 'bg-emerald-100 text-emerald-700'
           : 'bg-slate-200 text-slate-700';
         btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${m === mode ? activeCls : idleCls}`;
       });
-      if (mode === 'erase') document.getElementById('bgStatus').textContent = 'โหมดปากกาลบ: ถูส่วนพื้นหลังที่ค้าง';
-      if (mode === 'restore') document.getElementById('bgStatus').textContent = 'โหมดปากกาเติม: ถูส่วนสินค้าที่แหว่ง';
+
+      if (mode === 'magic') document.getElementById('bgStatus').textContent = 'แตะสีพื้นหลังที่ต้องการลบ';
+      if (mode === 'erase') document.getElementById('bgStatus').textContent = 'โหมดปากกาลบ';
+      if (mode === 'restore') document.getElementById('bgStatus').textContent = 'โหมดปากกาเติม (กู้คืน)';
+      if (mode === 'pan') document.getElementById('bgStatus').textContent = 'โหมดเลื่อนดูภาพตอนซูม';
     }
 
     function pushUndoSnapshot() {
@@ -508,29 +644,24 @@
       if (!undoStack.length) return;
       const canvas = document.getElementById('bgCanvas');
       const ctx = canvas.getContext('2d');
-      const prev = undoStack.pop();
-      ctx.putImageData(prev, 0, 0);
+      ctx.putImageData(undoStack.pop(), 0, 0);
       updateUndoUI();
     }
 
     function updateUndoUI() {
-      const btn = document.getElementById('undoBtn');
       document.getElementById('undoCount').textContent = undoStack.length;
-      btn.disabled = undoStack.length === 0;
+      document.getElementById('undoBtn').disabled = undoStack.length === 0;
     }
 
     function getCanvasPoint(canvas, clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
       return {
-        x: (clientX - rect.left) * scaleX,
-        y: (clientY - rect.top) * scaleY
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
       };
     }
 
     function strokeBrushSegment(fromPt, toPt) {
-      if (brushMode !== 'erase' && brushMode !== 'restore') return;
       const canvas = document.getElementById('bgCanvas');
       const ctx = canvas.getContext('2d');
       const size = Number(document.getElementById('brushSizeSlider').value);
@@ -548,7 +679,6 @@
         ctx.lineTo(toPt.x, toPt.y);
         ctx.stroke();
       } else if (brushMode === 'restore' && origOffscreenCanvas) {
-        // วาดลงบน mask ชั่วคราวแล้ว clip กู้คืนเฉพาะส่วนของภาพต้นฉบับ
         const mask = document.createElement('canvas');
         mask.width = canvas.width;
         mask.height = canvas.height;
@@ -563,27 +693,50 @@
         mctx.stroke();
         mctx.globalCompositeOperation = 'source-in';
         mctx.drawImage(origOffscreenCanvas, 0, 0);
-
         ctx.globalCompositeOperation = 'source-over';
         ctx.drawImage(mask, 0, 0);
       }
       ctx.restore();
     }
 
-    function setupCanvasBrushEvents() {
+    function setupCanvasEvents() {
       const canvas = document.getElementById('bgCanvas');
+      const viewport = document.getElementById('canvasViewport');
 
       canvas.addEventListener('pointerdown', (e) => {
-        if (!origImageObj || (brushMode !== 'erase' && brushMode !== 'restore')) return;
+        if (!origImageObj) return;
         e.preventDefault();
+
+        if (brushMode === 'pan') {
+          isPanning = true;
+          canvas.setPointerCapture(e.pointerId);
+          panStart = { x: e.clientX, y: e.clientY, scrollLeft: viewport.scrollLeft, scrollTop: viewport.scrollTop };
+          return;
+        }
+
+        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
         pushUndoSnapshot();
-        isDrawing = true;
-        canvas.setPointerCapture(e.pointerId);
-        lastPt = getCanvasPoint(canvas, e.clientX, e.clientY);
-        strokeBrushSegment(lastPt, { x: lastPt.x + 0.01, y: lastPt.y + 0.01 });
+
+        if (brushMode === 'magic') {
+          magicEraseAt(pt.x, pt.y);
+          return;
+        }
+
+        if (brushMode === 'erase' || brushMode === 'restore') {
+          isDrawing = true;
+          canvas.setPointerCapture(e.pointerId);
+          lastPt = pt;
+          strokeBrushSegment(pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
+        }
       });
 
       canvas.addEventListener('pointermove', (e) => {
+        if (isPanning) {
+          e.preventDefault();
+          viewport.scrollLeft = panStart.scrollLeft - (e.clientX - panStart.x);
+          viewport.scrollTop = panStart.scrollTop - (e.clientY - panStart.y);
+          return;
+        }
         if (!isDrawing) return;
         e.preventDefault();
         const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
@@ -591,19 +744,19 @@
         lastPt = pt;
       });
 
-      const stopDraw = (e) => {
-        if (!isDrawing) return;
+      const stopAll = (e) => {
         isDrawing = false;
+        isPanning = false;
         lastPt = null;
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       };
-      canvas.addEventListener('pointerup', stopDraw);
-      canvas.addEventListener('pointercancel', stopDraw);
+      canvas.addEventListener('pointerup', stopAll);
+      canvas.addEventListener('pointercancel', stopAll);
     }
 
     function toggleOriginalUse() {
       useOriginalImage = !useOriginalImage;
-      document.getElementById('toggleUseOrigBtn').textContent = useOriginalImage ? 'กลับไปใช้ภาพตัดพื้นหลัง' : 'ใช้ภาพต้นฉบับแทน';
+      document.getElementById('toggleUseOrigBtn').textContent = useOriginalImage ? 'กลับไปตัดอัตโนมัติ' : 'ใช้ภาพต้นฉบับ';
       runRemoveBg(true);
     }
 
