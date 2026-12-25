@@ -67,7 +67,7 @@
       <div class="bg-white rounded-xl shadow p-4 space-y-2">
         <label class="block text-sm font-bold text-slate-700">1. รหัส LOCATION <span class="text-red-500">*</span></label>
         <div class="flex gap-2">
-          <input id="locationInput" type="text" placeholder="สแกนหรือพิมพ์ เช่น A-01-01" class="flex-1 border rounded-lg px-3 py-2.5 text-base font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
+          <input id="locationInput" type="text" placeholder="สแกนหรือพิมพ์ เช่น A13-003-04B-01" class="flex-1 border rounded-lg px-3 py-2.5 text-base font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
           <button onclick="openScanner('locationInput', 'สแกนบาร์โค้ด LOCATION')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg font-semibold text-sm whitespace-nowrap">
             สแกน
           </button>
@@ -295,6 +295,15 @@
       <div class="p-3 bg-black">
         <div id="qrReader" class="w-full rounded-lg overflow-hidden"></div>
       </div>
+      <div class="p-3 bg-slate-900 flex gap-2">
+        <button type="button" id="torchBtn" onclick="toggleTorch()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-lg text-xs font-semibold">
+          🔦 ไฟฉาย
+        </button>
+        <button type="button" onclick="document.getElementById('barcodeSnapInput').click()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-semibold">
+          📷 ถ่ายรูปอ่านบาร์
+        </button>
+        <input id="barcodeSnapInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanFromPhotoFile(event)" />
+      </div>
       <div class="p-3 text-center">
         <button onclick="closeScanner()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-lg font-semibold text-sm">ปิดกล้อง</button>
       </div>
@@ -319,6 +328,7 @@
     let html5Qr = null;
     let activeScanTarget = null;
     let activeScanLookup = false;
+    let torchOn = false;
 
     let origImageObj = null;
     let origOffscreenCanvas = null;
@@ -359,16 +369,40 @@
     async function openScanner(targetInputId, title, shouldLookup = false) {
       activeScanTarget = targetInputId;
       activeScanLookup = shouldLookup;
+      torchOn = false;
+      document.getElementById('torchBtn').textContent = '🔦 ไฟฉาย';
       document.getElementById('scannerTitle').textContent = title;
       const modal = document.getElementById('scannerModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      html5Qr = new Html5Qrcode('qrReader');
+      const formats = [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.CODABAR,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ];
+
+      html5Qr = new Html5Qrcode('qrReader', { formatsToSupport: formats, verbose: false });
+      const isLocation = targetInputId === 'locationInput';
+
       try {
         await html5Qr.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 250, height: 150 } },
+          {
+            facingMode: 'environment',
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          {
+            fps: 15,
+            qrbox: (vw, vh) => isLocation
+              ? { width: Math.min(Math.floor(vw * 0.9), 420), height: Math.min(Math.floor(vh * 0.28), 130) }
+              : { width: Math.min(Math.floor(vw * 0.85), 340), height: Math.min(Math.floor(vh * 0.35), 180) },
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+          },
           (decodedText) => {
             const val = decodedText.trim();
             document.getElementById(activeScanTarget).value = val;
@@ -380,6 +414,32 @@
       } catch (err) {
         alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err + ')');
         closeScanner();
+      }
+    }
+
+    async function toggleTorch() {
+      if (!html5Qr) return;
+      try {
+        torchOn = !torchOn;
+        await html5Qr.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+        document.getElementById('torchBtn').textContent = torchOn ? '🔦 ปิดไฟฉาย' : '🔦 ไฟฉาย';
+      } catch (e) {
+        alert('เครื่องนี้ไม่รองรับการสั่งเปิดไฟฉายผ่านเว็บ');
+      }
+    }
+
+    async function scanFromPhotoFile(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file || !html5Qr) return;
+      try {
+        const result = await html5Qr.scanFile(file, true);
+        const val = result.trim();
+        document.getElementById(activeScanTarget).value = val;
+        if (activeScanLookup) lookupMaster(val);
+        closeScanner();
+      } catch (err) {
+        alert('อ่านบาร์โค้ดจากรูปไม่สำเร็จ ลองถ่ายให้ใกล้และตรงเส้นบาร์โค้ดมากขึ้น');
       }
     }
 
@@ -448,7 +508,6 @@
         wrap.style.justifyContent = 'center';
       } else {
         const baseW = canvas.clientWidth || 300;
-        const baseH = canvas.clientHeight || 200;
         canvas.classList.remove('max-w-full', 'max-h-60');
         canvas.style.width = `${Math.round(baseW * (zoomLevel / (canvas._zoomRef || 1)))}px`;
         canvas.style.height = 'auto';
