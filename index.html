@@ -333,7 +333,7 @@
     let origImageObj = null;
     let origOffscreenCanvas = null;
     let useOriginalImage = false;
-    let brushMode = 'magic'; // 'magic' | 'erase' | 'restore' | 'pan'
+    let brushMode = 'magic';
     let zoomLevel = 1;
     let isDrawing = false;
     let isPanning = false;
@@ -391,11 +391,7 @@
 
       try {
         await html5Qr.start(
-          {
-            facingMode: 'environment',
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
-          },
+          { facingMode: 'environment' },
           {
             fps: 15,
             qrbox: (vw, vh) => isLocation
@@ -411,6 +407,13 @@
           },
           () => {}
         );
+        try {
+          await html5Qr.applyVideoConstraints({
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            focusMode: 'continuous'
+          });
+        } catch (_) {}
       } catch (err) {
         alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err + ')');
         closeScanner();
@@ -424,6 +427,7 @@
         await html5Qr.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
         document.getElementById('torchBtn').textContent = torchOn ? '🔦 ปิดไฟฉาย' : '🔦 ไฟฉาย';
       } catch (e) {
+        torchOn = !torchOn;
         alert('เครื่องนี้ไม่รองรับการสั่งเปิดไฟฉายผ่านเว็บ');
       }
     }
