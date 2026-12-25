@@ -1,1 +1,706 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Product Guideline & Location Label System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+    body { font-family: 'Noto Sans Thai', sans-serif; }
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute; left: 0; top: 0; width: 100%;
+        display: block !important; background: white;
+      }
+      .no-print { display: none !important; }
+      .page-break { page-break-after: always; }
+      @page { size: A4; margin: 8mm; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-10">
 
+  <!-- Header -->
+  <header class="bg-blue-700 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold leading-tight">Product Guideline</h1>
+        <p class="text-xs text-blue-100">ระบบเก็บข้อมูลสินค้า & พิมพ์ป้ายติด Location</p>
+      </div>
+      <div id="connStatus" class="text-xs bg-blue-800 px-2.5 py-1 rounded-full">กำลังเชื่อมต่อ...</div>
+    </div>
+    <!-- Tabs -->
+    <div class="max-w-5xl mx-auto px-2 flex gap-1">
+      <button onclick="switchTab('scan')" id="tabBtn-scan" class="flex-1 py-2.5 text-sm font-semibold border-b-4 border-white bg-blue-800/40 rounded-t-lg">
+        📷 บันทึก / สแกน
+      </button>
+      <button onclick="switchTab('list')" id="tabBtn-list" class="flex-1 py-2.5 text-sm font-semibold border-b-4 border-transparent text-blue-100 hover:bg-blue-600 rounded-t-lg">
+        🖨️ รายการ & ปริ้น
+      </button>
+      <button onclick="switchTab('master')" id="tabBtn-master" class="flex-1 py-2.5 text-sm font-semibold border-b-4 border-transparent text-blue-100 hover:bg-blue-600 rounded-t-lg">
+        📦 Master
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-3 sm:p-4 no-print">
+
+    <!-- TAB 1: SCAN & SAVE -->
+    <section id="tab-scan" class="space-y-4">
+      <!-- Location -->
+      <div class="bg-white rounded-xl shadow p-4 space-y-2">
+        <label class="block text-sm font-bold text-slate-700">1. รหัส LOCATION <span class="text-red-500">*</span></label>
+        <div class="flex gap-2">
+          <input id="locationInput" type="text" placeholder="สแกนหรือพิมพ์ เช่น A-01-01" class="flex-1 border rounded-lg px-3 py-2.5 text-base font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
+          <button onclick="openScanner('locationInput', 'สแกนบาร์โค้ด LOCATION')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg font-semibold text-sm whitespace-nowrap">
+            สแกน
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Barcode & Auto-fill -->
+      <div class="bg-white rounded-xl shadow p-4 space-y-3">
+        <label class="block text-sm font-bold text-slate-700">2. บาร์โค้ดสินค้า <span class="text-red-500">*</span></label>
+        <div class="flex gap-2">
+          <input id="barcodeInput" type="text" placeholder="สแกนหรือพิมพ์บาร์โค้ดสินค้า" oninput="lookupMasterDebounced(this.value)" class="flex-1 border rounded-lg px-3 py-2.5 text-base font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
+          <button onclick="openScanner('barcodeInput', 'สแกนบาร์โค้ดสินค้า', true)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded-lg font-semibold text-sm whitespace-nowrap">
+            สแกน
+          </button>
+        </div>
+
+        <div id="masterMatchBadge" class="hidden text-xs px-3 py-1.5 rounded-lg font-medium"></div>
+
+        <div class="grid sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสภายใน (SKU)</label>
+            <input id="skuInput" type="text" placeholder="ดึงอัตโนมัติจาก Master" class="w-full border rounded-lg px-3 py-2 text-sm font-mono bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสินค้า</label>
+            <input id="nameInput" type="text" placeholder="ดึงอัตโนมัติจาก Master" class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo & Auto Remove BG -->
+      <div class="bg-white rounded-xl shadow p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="block text-sm font-bold text-slate-700">3. รูปภาพสินค้า (ลบพื้นหลังอัตโนมัติ)</label>
+          <span id="bgStatus" class="text-xs text-slate-500"></span>
+        </div>
+
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImagePicked(event)" />
+        <input id="galleryInput" type="file" accept="image/*" class="hidden" onchange="handleImagePicked(event)" />
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="document.getElementById('cameraInput').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-lg font-semibold text-sm">
+            📸 ถ่ายรูปสินค้า
+          </button>
+          <button onclick="document.getElementById('galleryInput').click()" class="bg-slate-600 hover:bg-slate-700 text-white py-3 rounded-lg font-semibold text-sm">
+            🖼️ เลือกจากอัลบั้ม
+          </button>
+        </div>
+
+        <!-- Preview area -->
+        <div id="previewBox" class="hidden space-y-3 pt-2">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 mb-1">ภาพต้นฉบับ</p>
+              <div class="border rounded-lg overflow-hidden bg-white h-52 flex items-center justify-center">
+                <img id="origPreview" class="max-h-full max-w-full object-contain" />
+              </div>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-emerald-700 mb-1">ตัวอย่างที่ตัดพื้นหลังแล้ว (สำหรับพิมพ์)</p>
+              <div class="border-2 border-emerald-400 rounded-lg overflow-hidden checkerboard h-52 flex items-center justify-center">
+                <canvas id="bgCanvas" class="max-h-full max-w-full object-contain"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-lg space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <label for="toleranceSlider">ความละเอียดการลบพื้นหลัง (Tolerance): <span id="tolVal">38</span></label>
+              <button onclick="toggleOriginalUse()" id="toggleUseOrigBtn" class="text-blue-600 underline">ใช้ภาพต้นฉบับแทน</button>
+            </div>
+            <input id="toleranceSlider" type="range" min="10" max="110" value="38" class="w-full accent-emerald-600" oninput="document.getElementById('tolVal').textContent=this.value; runRemoveBg();" />
+            <div class="flex gap-2 pt-1">
+              <button onclick="document.getElementById('cameraInput').click()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-lg text-sm font-semibold">
+                🔄 ถ่ายใหม่ (ถ้าตัดไม่เนียน)
+              </button>
+              <button onclick="clearImage()" class="px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 py-2 rounded-lg text-sm font-semibold">
+                ลบรูป
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button id="saveBtn" onclick="saveItem()" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-3.5 rounded-xl font-bold text-base shadow-lg">
+        💾 บันทึกข้อมูลเข้าสู่ระบบ
+      </button>
+    </section>
+
+    <!-- TAB 2: LIST & PRINT -->
+    <section id="tab-list" class="hidden space-y-3">
+      <div class="bg-white rounded-xl shadow p-3 flex flex-wrap items-center gap-2 justify-between">
+        <input id="searchInput" type="text" placeholder="ค้นหา Location / บาร์โค้ด / SKU / ชื่อ..." oninput="renderList()" class="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-sm" />
+        <select id="printLayout" class="border rounded-lg px-2 py-2 text-sm bg-white">
+          <option value="4">A4 (4 ป้าย/หน้า)</option>
+          <option value="2">A4 (2 ป้าย/หน้า)</option>
+          <option value="1">A4 (1 ป้ายเต็มหน้า)</option>
+        </select>
+        <button onclick="printSelected()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+          🖨️ ปริ้นที่เลือก (<span id="selectedCount">0</span>)
+        </button>
+        <button onclick="loadItems()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm">↻</button>
+      </div>
+
+      <div class="flex items-center gap-2 px-1 text-xs text-slate-600">
+        <label class="flex items-center gap-1 cursor-pointer">
+          <input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)" />
+          เลือกทั้งหมด
+        </label>
+        <span id="itemTotalTxt" class="ml-auto"></span>
+      </div>
+
+      <div id="itemsContainer" class="grid sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- TAB 3: MASTER -->
+    <section id="tab-master" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow p-4 space-y-3">
+        <h2 class="font-bold text-base">เพิ่ม / แก้ไขข้อมูล Master รายตัว</h2>
+        <div class="grid sm:grid-cols-3 gap-2">
+          <input id="mBarcode" type="text" placeholder="บาร์โค้ดสินค้า *" class="border rounded-lg px-3 py-2 text-sm font-mono" />
+          <input id="mSku" type="text" placeholder="รหัสภายใน (SKU)" class="border rounded-lg px-3 py-2 text-sm font-mono" />
+          <input id="mName" type="text" placeholder="ชื่อสินค้า *" class="border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <button onclick="saveMaster()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+          + บันทึก Master
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl shadow p-4 space-y-2">
+        <h2 class="font-bold text-base">นำเข้าจากไฟล์ CSV (Excel Save As CSV)</h2>
+        <p class="text-xs text-slate-500">คอลัมน์เรียงตามลำดับ: <code>barcode,sku,name</code> (มีหรือไม่มีหัวตารางก็ได้)</p>
+        <input type="file" accept=".csv,text/csv" onchange="importMasterCSV(event)" class="block w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold hover:file:bg-emerald-100" />
+        <p id="csvStatus" class="text-xs text-emerald-700 font-medium"></p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base">รายการ Master (<span id="masterCount">0</span>)</h2>
+          <button onclick="loadMasters()" class="text-xs text-blue-600 underline">รีเฟรช</button>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto border rounded-lg">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs text-slate-600 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">Barcode</th>
+                <th class="px-3 py-2">SKU</th>
+                <th class="px-3 py-2">ชื่อสินค้า</th>
+                <th class="px-3 py-2 w-12"></th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Scanner Modal -->
+  <div id="scannerModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="bg-blue-700 text-white px-4 py-3 flex items-center justify-between">
+        <span id="scannerTitle" class="font-bold text-sm">สแกนบาร์โค้ด</span>
+        <button onclick="closeScanner()" class="text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div class="p-3 bg-black">
+        <div id="qrReader" class="w-full rounded-lg overflow-hidden"></div>
+      </div>
+      <div class="p-3 text-center">
+        <button onclick="closeScanner()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-lg font-semibold text-sm">ปิดกล้อง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Area -->
+  <div id="printArea" class="hidden"></div>
+
+  <script>
+    // ========= Supabase Config =========
+    const SUPABASE_URL = 'https://xpxydxpsrxxmnirlhkfk.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_hOEULj_SK5HgHtcmg_egFg_JU5hUh_O';
+    const MASTER_TABLE = 'pg_product_masters';
+    const ITEMS_TABLE = 'pg_guideline_items';
+    const IMAGE_BUCKET = 'pg-product-images';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allItems = [];
+    let allMasters = [];
+    let selectedIds = new Set();
+    let html5Qr = null;
+    let activeScanTarget = null;
+    let activeScanLookup = false;
+    let origImageObj = null;
+    let useOriginalImage = false;
+    let lookupTimer = null;
+
+    // ========= Init =========
+    window.addEventListener('DOMContentLoaded', async () => {
+      await Promise.all([loadMasters(), loadItems()]);
+      const el = document.getElementById('connStatus');
+      el.textContent = 'เชื่อมต่อ Supabase แล้ว';
+      el.className = 'text-xs bg-emerald-500 text-white px-2.5 py-1 rounded-full font-semibold';
+    });
+
+    function switchTab(name) {
+      ['scan', 'list', 'master'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === name) {
+          btn.className = 'flex-1 py-2.5 text-sm font-semibold border-b-4 border-white bg-blue-800/40 rounded-t-lg text-white';
+        } else {
+          btn.className = 'flex-1 py-2.5 text-sm font-semibold border-b-4 border-transparent text-blue-100 hover:bg-blue-600 rounded-t-lg';
+        }
+      });
+      if (name === 'list') loadItems();
+      if (name === 'master') loadMasters();
+    }
+
+    // ========= Barcode Scanner =========
+    async function openScanner(targetInputId, title, shouldLookup = false) {
+      activeScanTarget = targetInputId;
+      activeScanLookup = shouldLookup;
+      document.getElementById('scannerTitle').textContent = title;
+      const modal = document.getElementById('scannerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      html5Qr = new Html5Qrcode('qrReader');
+      try {
+        await html5Qr.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          (decodedText) => {
+            const val = decodedText.trim();
+            document.getElementById(activeScanTarget).value = val;
+            if (activeScanLookup) lookupMaster(val);
+            closeScanner();
+          },
+          () => {}
+        );
+      } catch (err) {
+        alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err + ')');
+        closeScanner();
+      }
+    }
+
+    async function closeScanner() {
+      if (html5Qr) {
+        try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {}
+        html5Qr = null;
+      }
+      const modal = document.getElementById('scannerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ========= Master Lookup =========
+    function lookupMasterDebounced(val) {
+      clearTimeout(lookupTimer);
+      lookupTimer = setTimeout(() => lookupMaster(val), 250);
+    }
+
+    async function lookupMaster(barcode) {
+      const code = (barcode || '').trim();
+      const badge = document.getElementById('masterMatchBadge');
+      if (!code) { badge.classList.add('hidden'); return; }
+
+      let found = allMasters.find(m => m.barcode === code);
+      if (!found) {
+        const { data } = await db.from(MASTER_TABLE).select('barcode,sku,name').eq('barcode', code).maybeSingle();
+        found = data;
+      }
+
+      if (found) {
+        document.getElementById('skuInput').value = found.sku || '';
+        document.getElementById('nameInput').value = found.name || '';
+        badge.textContent = `✓ พบข้อมูล Master: ${found.name}`;
+        badge.className = 'text-xs px-3 py-1.5 rounded-lg font-medium bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = '! ไม่พบใน Master สามารถพิมพ์ชื่อและ SKU เองได้';
+        badge.className = 'text-xs px-3 py-1.5 rounded-lg font-medium bg-amber-100 text-amber-800';
+      }
+    }
+
+    // ========= Image & Auto Remove Background =========
+    function handleImagePicked(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          origImageObj = img;
+          useOriginalImage = false;
+          document.getElementById('toggleUseOrigBtn').textContent = 'ใช้ภาพต้นฉบับแทน';
+          document.getElementById('origPreview').src = ev.target.result;
+          document.getElementById('previewBox').classList.remove('hidden');
+          runRemoveBg();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function runRemoveBg() {
+      if (!origImageObj) return;
+      const canvas = document.getElementById('bgCanvas');
+      const ctx = canvas.getContext('2d');
+      const maxDim = 900;
+      let w = origImageObj.width, h = origImageObj.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(origImageObj, 0, 0, w, h);
+
+      if (useOriginalImage) {
+        document.getElementById('bgStatus').textContent = 'ใช้ภาพต้นฉบับ';
+        return;
+      }
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const tol = Number(document.getElementById('toleranceSlider').value);
+
+      // เก็บสีเฉลี่ยจาก 4 มุมภาพเป็นสีพื้นหลังอ้างอิง
+      const samplePts = [
+        [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
+        [Math.floor(w / 2), 0], [0, Math.floor(h / 2)], [w - 1, Math.floor(h / 2)]
+      ];
+      let br = 0, bg = 0, bb = 0;
+      samplePts.forEach(([x, y]) => {
+        const i = (y * w + x) * 4;
+        br += d[i]; bg += d[i + 1]; bb += d[i + 2];
+      });
+      br /= samplePts.length; bg /= samplePts.length; bb /= samplePts.length;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.sqrt(
+          (d[i] - br) ** 2 +
+          (d[i + 1] - bg) ** 2 +
+          (d[i + 2] - bb) ** 2
+        );
+        if (dist < tol) {
+          d[i + 3] = 0;
+        } else if (dist < tol + 18) {
+          d[i + 3] = Math.round(((dist - tol) / 18) * 255);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      document.getElementById('bgStatus').textContent = 'ตัดพื้นหลังอัตโนมัติแล้ว';
+    }
+
+    function toggleOriginalUse() {
+      useOriginalImage = !useOriginalImage;
+      document.getElementById('toggleUseOrigBtn').textContent = useOriginalImage ? 'กลับไปใช้ภาพตัดพื้นหลัง' : 'ใช้ภาพต้นฉบับแทน';
+      runRemoveBg();
+    }
+
+    function clearImage() {
+      origImageObj = null;
+      document.getElementById('previewBox').classList.add('hidden');
+      document.getElementById('bgStatus').textContent = '';
+    }
+
+    // ========= Save Item to Supabase =========
+    async function saveItem() {
+      const location_code = document.getElementById('locationInput').value.trim();
+      const barcode = document.getElementById('barcodeInput').value.trim();
+      const sku = document.getElementById('skuInput').value.trim();
+      const name = document.getElementById('nameInput').value.trim();
+
+      if (!location_code || !barcode) {
+        alert('กรุณากรอกหรือสแกน LOCATION และ บาร์โค้ดสินค้า ให้ครบ');
+        return;
+      }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึก...';
+
+      try {
+        let image_url = null;
+        if (origImageObj) {
+          const canvas = document.getElementById('bgCanvas');
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (blob) {
+            const fileName = `${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
+            const { error: upErr } = await db.storage
+              .from(IMAGE_BUCKET)
+              .upload(fileName, blob, { contentType: 'image/png', upsert: false });
+            if (upErr) {
+              console.error(upErr);
+              alert('อัปโหลดรูปไม่สำเร็จ (เช็ก Policy ของ bucket pg-product-images): ' + upErr.message);
+            } else {
+              const { data } = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName);
+              image_url = data.publicUrl;
+            }
+          }
+        }
+
+        const { error } = await db.from(ITEMS_TABLE).insert({
+          location_code, barcode, sku, name, image_url
+        });
+        if (error) throw error;
+
+        alert('บันทึกข้อมูลเรียบร้อย!');
+        document.getElementById('barcodeInput').value = '';
+        document.getElementById('skuInput').value = '';
+        document.getElementById('nameInput').value = '';
+        document.getElementById('masterMatchBadge').classList.add('hidden');
+        clearImage();
+        loadItems();
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการบันทึก: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 บันทึกข้อมูลเข้าสู่ระบบ';
+      }
+    }
+
+    // ========= Load & Render Items =========
+    async function loadItems() {
+      const { data, error } = await db
+        .from(ITEMS_TABLE)
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (!error && data) {
+        allItems = data;
+        renderList();
+      }
+    }
+
+    function renderList() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const filtered = allItems.filter(it =>
+        !q ||
+        (it.location_code || '').toLowerCase().includes(q) ||
+        (it.barcode || '').toLowerCase().includes(q) ||
+        (it.sku || '').toLowerCase().includes(q) ||
+        (it.name || '').toLowerCase().includes(q)
+      );
+      document.getElementById('itemTotalTxt').textContent = `ทั้งหมด ${filtered.length} รายการ`;
+      document.getElementById('selectedCount').textContent = selectedIds.size;
+
+      const wrap = document.getElementById('itemsContainer');
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="col-span-full text-center text-slate-400 py-10">ยังไม่มีรายการข้อมูล</div>';
+        return;
+      }
+
+      wrap.innerHTML = filtered.map(it => {
+        const checked = selectedIds.has(it.id) ? 'checked' : '';
+        return `
+          <div class="bg-white rounded-xl shadow p-3 flex gap-3 items-start border ${checked ? 'border-emerald-500 ring-1 ring-emerald-400' : 'border-transparent'}">
+            <input type="checkbox" ${checked} onchange="toggleSelect('${it.id}', this.checked)" class="mt-1 w-5 h-5 accent-emerald-600" />
+            <div class="w-20 h-20 rounded-lg border bg-slate-50 flex-shrink-0 flex items-center justify-center overflow-hidden">
+              ${it.image_url ? `<img src="${it.image_url}" class="max-w-full max-h-full object-contain" />` : '<span class="text-xs text-slate-400">ไม่มีรูป</span>'}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="inline-block bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded font-mono">${esc(it.location_code)}</div>
+              <div class="font-bold text-sm truncate mt-1">${esc(it.name || '-')}</div>
+              <div class="text-xs text-slate-500 font-mono">BC: ${esc(it.barcode)} | SKU: ${esc(it.sku || '-')}</div>
+              <div class="flex gap-2 mt-2">
+                <button onclick="printSingle('${it.id}')" class="bg-emerald-600 text-white text-xs px-3 py-1 rounded font-semibold">ปริ้นป้าย</button>
+                <button onclick="deleteItem('${it.id}')" class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded">ลบ</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleSelect(id, checked) {
+      if (checked) selectedIds.add(id); else selectedIds.delete(id);
+      document.getElementById('selectedCount').textContent = selectedIds.size;
+      renderList();
+    }
+
+    function toggleSelectAll(checked) {
+      if (checked) allItems.forEach(it => selectedIds.add(it.id));
+      else selectedIds.clear();
+      renderList();
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('ต้องการลบรายการนี้ใช่ไหม?')) return;
+      await db.from(ITEMS_TABLE).delete().eq('id', id);
+      selectedIds.delete(id);
+      loadItems();
+    }
+
+    // ========= Print Labels =========
+    function printSingle(id) {
+      const item = allItems.find(x => x.id === id);
+      if (item) doPrint([item]);
+    }
+
+    function printSelected() {
+      const items = allItems.filter(x => selectedIds.has(x.id));
+      if (!items.length) { alert('กรุณาติ๊กเลือกรายการที่ต้องการปริ้นก่อน'); return; }
+      doPrint(items);
+    }
+
+    function doPrint(items) {
+      const perPage = Number(document.getElementById('printLayout').value);
+      const area = document.getElementById('printArea');
+      let html = '';
+
+      for (let i = 0; i < items.length; i += perPage) {
+        const chunk = items.slice(i, i + perPage);
+        const gridCls = perPage === 4 ? 'grid-cols-2 grid-rows-2' : (perPage === 2 ? 'grid-cols-1 grid-rows-2' : 'grid-cols-1 grid-rows-1');
+        html += `<div class="grid ${gridCls} gap-3 h-[278mm] ${i + perPage < items.length ? 'page-break' : ''}">`;
+        chunk.forEach((it, idx) => {
+          const idLoc = `bc_loc_${i}_${idx}`;
+          const idProd = `bc_prod_${i}_${idx}`;
+          html += `
+            <div class="border-2 border-black rounded-lg p-3 flex flex-col justify-between bg-white overflow-hidden">
+              <div class="flex items-center justify-between border-b-2 border-black pb-2">
+                <div>
+                  <div class="text-[10px] font-bold text-gray-500">LOCATION</div>
+                  <div class="text-2xl font-black font-mono leading-none">${esc(it.location_code)}</div>
+                </div>
+                <svg id="${idLoc}" class="h-12"></svg>
+              </div>
+              <div class="flex-1 flex items-center justify-center py-2 overflow-hidden">
+                ${it.image_url ? `<img src="${it.image_url}" class="max-h-full max-w-full object-contain" />` : '<div class="text-gray-300 text-sm">No Image</div>'}
+              </div>
+              <div class="border-t-2 border-black pt-2 text-center">
+                <div class="font-bold ${perPage === 1 ? 'text-2xl' : 'text-sm'} leading-snug mb-1">${esc(it.name || '-')}</div>
+                <div class="text-xs font-mono font-semibold mb-1">SKU: ${esc(it.sku || '-')} | BC: ${esc(it.barcode)}</div>
+                <div class="flex justify-center"><svg id="${idProd}" class="h-11"></svg></div>
+              </div>
+            </div>`;
+        });
+        html += '</div>';
+      }
+
+      area.innerHTML = html;
+
+      // Render barcodes
+      for (let i = 0; i < items.length; i += perPage) {
+        const chunk = items.slice(i, i + perPage);
+        chunk.forEach((it, idx) => {
+          try {
+            JsBarcode(`#bc_loc_${i}_${idx}`, it.location_code, { format: 'CODE128', width: 1.5, height: 34, displayValue: false, margin: 0 });
+            JsBarcode(`#bc_prod_${i}_${idx}`, it.barcode, { format: 'CODE128', width: 1.6, height: 34, displayValue: false, margin: 0 });
+          } catch (e) {}
+        });
+      }
+
+      setTimeout(() => window.print(), 300);
+    }
+
+    // ========= Master Management =========
+    async function loadMasters() {
+      const { data, error } = await db.from(MASTER_TABLE).select('*').order('barcode', { ascending: true }).limit(1000);
+      if (!error && data) {
+        allMasters = data;
+        document.getElementById('masterCount').textContent = data.length;
+        document.getElementById('masterTableBody').innerHTML = data.map(m => `
+          <tr>
+            <td class="px-3 py-1.5 font-mono text-xs">${esc(m.barcode)}</td>
+            <td class="px-3 py-1.5 font-mono text-xs">${esc(m.sku || '-')}</td>
+            <td class="px-3 py-1.5 text-xs">${esc(m.name)}</td>
+            <td class="px-3 py-1.5 text-right"><button onclick="deleteMaster('${esc(m.barcode)}')" class="text-red-500 text-xs">ลบ</button></td>
+          </tr>`).join('');
+      }
+    }
+
+    async function saveMaster() {
+      const barcode = document.getElementById('mBarcode').value.trim();
+      const sku = document.getElementById('mSku').value.trim();
+      const name = document.getElementById('mName').value.trim();
+      if (!barcode || !name) { alert('กรุณากรอกบาร์โค้ดและชื่อสินค้า'); return; }
+
+      const { error } = await db.from(MASTER_TABLE).upsert({ barcode, sku, name }, { onConflict: 'barcode' });
+      if (error) { alert('บันทึก Master ไม่สำเร็จ: ' + error.message); return; }
+
+      document.getElementById('mBarcode').value = '';
+      document.getElementById('mSku').value = '';
+      document.getElementById('mName').value = '';
+      loadMasters();
+    }
+
+    async function deleteMaster(barcode) {
+      if (!confirm(`ลบ Master บาร์โค้ด ${barcode}?`)) return;
+      await db.from(MASTER_TABLE).delete().eq('barcode', barcode);
+      loadMasters();
+    }
+
+    async function importMasterCSV(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const rows = [];
+
+      lines.forEach((line, idx) => {
+        const parts = line.split(',').map(p => p.replace(/^"|"$/g, '').trim());
+        if (parts.length < 2) return;
+        if (idx === 0 && parts[0].toLowerCase().includes('barcode')) return;
+        rows.push({
+          barcode: parts[0],
+          sku: parts.length >= 3 ? parts[1] : '',
+          name: parts.length >= 3 ? parts.slice(2).join(',') : parts[1]
+        });
+      });
+
+      if (!rows.length) {
+        document.getElementById('csvStatus').textContent = 'ไม่พบข้อมูลที่นำเข้าได้';
+        return;
+      }
+
+      const { error } = await db.from(MASTER_TABLE).upsert(rows, { onConflict: 'barcode' });
+      if (error) {
+        document.getElementById('csvStatus').textContent = 'Error: ' + error.message;
+      } else {
+        document.getElementById('csvStatus').textContent = `นำเข้าสำเร็จ ${rows.length} รายการ!`;
+        loadMasters();
+      }
+      e.target.value = '';
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+  </script>
+</body>
+</html>
