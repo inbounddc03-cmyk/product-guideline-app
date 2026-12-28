@@ -8,6 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800;900&display=swap');
     body { font-family: 'Noto Sans Thai', sans-serif; }
@@ -467,10 +468,15 @@
       </div>
 
       <div class="bg-white rounded-xl shadow p-4 space-y-2">
-        <h2 class="font-bold text-base">นำเข้าจากไฟล์ CSV (Excel Save As CSV)</h2>
-        <p class="text-xs text-slate-500">คอลัมน์เรียงตามลำดับ: <code>barcode,sku,name</code> (มีหรือไม่มีหัวตารางก็ได้)</p>
-        <input type="file" accept=".csv,text/csv" onchange="importMasterCSV(event)" class="block w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold hover:file:bg-emerald-100" />
-        <p id="csvStatus" class="text-xs text-emerald-700 font-medium"></p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-base">นำเข้าจากไฟล์ Excel (.xlsx)</h2>
+          <button type="button" onclick="downloadMasterTemplate()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
+            ⬇️ ดาวน์โหลดไฟล์ตัวอย่าง .xlsx
+          </button>
+        </div>
+        <p class="text-xs text-slate-500">คอลัมน์เรียงตามลำดับ: <code>barcode</code>, <code>sku</code>, <code>name</code> (รองรับหัวคอลัมน์ไทย/อังกฤษ และตัดแถว barcode ซ้ำอัตโนมัติ)</p>
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="importMasterExcel(event)" class="block w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold hover:file:bg-emerald-100" />
+        <p id="xlsxStatus" class="text-xs text-emerald-700 font-medium"></p>
       </div>
 
       <div class="bg-white rounded-xl shadow p-4 space-y-2">
@@ -1511,37 +1517,82 @@
       loadMasters();
     }
 
-    async function importMasterCSV(e) {
+    function downloadMasterTemplate() {
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['barcode', 'sku', 'name'],
+        ['8850000000011', 'SKU-001', 'ตัวอย่างสินค้า 1'],
+        ['8850000000028', 'SKU-002', 'ตัวอย่างสินค้า 2']
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Master');
+      XLSX.writeFile(wb, 'master_template.xlsx');
+    }
+
+    async function importMasterExcel(e) {
       const file = e.target.files?.[0];
+      const statusEl = document.getElementById('xlsxStatus');
       if (!file) return;
-      const text = await file.text();
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const rows = [];
 
-      lines.forEach((line, idx) => {
-        const parts = line.split(',').map(p => p.replace(/^"|"$/g, '').trim());
-        if (parts.length < 2) return;
-        if (idx === 0 && parts[0].toLowerCase().includes('barcode')) return;
-        rows.push({
-          barcode: parts[0],
-          sku: parts.length >= 3 ? parts[1] : '',
-          name: parts.length >= 3 ? parts.slice(2).join(',') : parts[1]
+      statusEl.className = 'text-xs text-slate-600 font-medium';
+      statusEl.textContent = 'กำลังอ่านไฟล์ Excel...';
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const firstSheet = wb.SheetNames[0];
+        const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, raw: false, defval: '' });
+
+        if (!rowsRaw.length) {
+          statusEl.className = 'text-xs text-red-600 font-medium';
+          statusEl.textContent = 'ไม่พบข้อมูลในไฟล์';
+          return;
+        }
+
+        const dedupMap = new Map();
+        let skippedDup = 0;
+
+        rowsRaw.forEach((cols, idx) => {
+          const c0 = String(cols[0] ?? '').trim();
+          const c1 = String(cols[1] ?? '').trim();
+          const c2 = String(cols[2] ?? '').trim();
+          if (!c0 && !c1 && !c2) return;
+
+          const low0 = c0.toLowerCase();
+          if (idx === 0 && (low0.includes('barcode') || c0.includes('บาร์โค้ด'))) return;
+
+          const barcode = c0;
+          if (!barcode) return;
+          const sku = cols.length >= 3 ? c1 : '';
+          const name = cols.length >= 3 ? c2 : c1;
+          if (!name) return;
+
+          if (dedupMap.has(barcode)) skippedDup++;
+          dedupMap.set(barcode, { barcode, sku, name });
         });
-      });
 
-      if (!rows.length) {
-        document.getElementById('csvStatus').textContent = 'ไม่พบข้อมูลที่นำเข้าได้';
-        return;
-      }
+        const rows = Array.from(dedupMap.values());
+        if (!rows.length) {
+          statusEl.className = 'text-xs text-red-600 font-medium';
+          statusEl.textContent = 'ไม่พบแถวที่ใช้งานได้ (ต้องมี barcode และ name)';
+          return;
+        }
 
-      const { error } = await db.from(MASTER_TABLE).upsert(rows, { onConflict: 'barcode' });
-      if (error) {
-        document.getElementById('csvStatus').textContent = 'Error: ' + error.message;
-      } else {
-        document.getElementById('csvStatus').textContent = `นำเข้าสำเร็จ ${rows.length} รายการ!`;
-        loadMasters();
+        const chunkSize = 500;
+        for (let i = 0; i < rows.length; i += chunkSize) {
+          const chunk = rows.slice(i, i + chunkSize);
+          const { error } = await db.from(MASTER_TABLE).upsert(chunk, { onConflict: 'barcode' });
+          if (error) throw error;
+        }
+
+        statusEl.className = 'text-xs text-emerald-700 font-medium';
+        statusEl.textContent = `นำเข้าสำเร็จ ${rows.length.toLocaleString()} รายการ${skippedDup ? ` (ตัดบาร์โค้ดซ้ำในไฟล์ ${skippedDup} แถว)` : ''}`;
+        await loadMasters();
+      } catch (err) {
+        statusEl.className = 'text-xs text-red-600 font-medium';
+        statusEl.textContent = 'Error: ' + (err.message || err);
+      } finally {
+        e.target.value = '';
       }
-      e.target.value = '';
     }
 
     function esc(s) {
