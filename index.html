@@ -34,8 +34,28 @@
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
     .canvas-draw { touch-action: none; cursor: crosshair; }
+    .canvas-brush { touch-action: none; cursor: none; }
     .canvas-pan { touch-action: none; cursor: grab; }
     .canvas-pan:active { cursor: grabbing; }
+
+    /* Brush radius ring indicator */
+    .brush-ring {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%);
+      z-index: 90;
+      display: none;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(15, 23, 42, 0.7);
+    }
+    .brush-ring.erase {
+      border: 2px solid #f43f5e;
+      background: rgba(244, 63, 94, 0.14);
+    }
+    .brush-ring.restore {
+      border: 2px solid #10b981;
+      background: rgba(16, 185, 129, 0.16);
+    }
 
     /* Racing card accent */
     .racing-card {
@@ -44,6 +64,27 @@
       border-top: 5px solid #f59e0b;
       border-radius: 16px;
       box-shadow: 0 10px 25px -12px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Edit modal fullscreen mode */
+    .edit-modal-fullscreen {
+      padding: 0 !important;
+    }
+    .edit-modal-fullscreen .edit-modal-panel {
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: 100vw !important;
+      max-height: 100dvh !important;
+      border-radius: 0 !important;
+      border-width: 0 !important;
+    }
+    .edit-modal-fullscreen .edit-canvas-stage {
+      height: calc(100dvh - 340px) !important;
+      min-height: 240px;
+      max-height: none !important;
+    }
+    .edit-modal-fullscreen #editCanvas {
+      max-height: 100% !important;
     }
 
     /* Landscape Label Card */
@@ -284,6 +325,9 @@
   </style>
 </head>
 <body class="text-slate-900 min-h-screen pb-12">
+
+  <!-- Shared Brush Radius Indicator -->
+  <div id="brushRing" class="brush-ring no-print"></div>
 
   <!-- Top Hazard Bar -->
   <div class="hazard-stripe h-2 w-full no-print"></div>
@@ -663,32 +707,39 @@
     </div>
   </div>
 
-  <!-- Edit Modal (with BG Removal Studio) -->
+  <!-- Edit Modal (with BG Removal Studio + Fullscreen Toggle) -->
   <div id="editModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
-    <div class="bg-white rounded-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-2 border-slate-900">
-      <div class="bg-slate-950 text-amber-400 px-4 py-3 flex items-center justify-between border-b-2 border-amber-500 shrink-0">
-        <div class="font-black text-sm">✏️ แก้ไขข้อมูล & ตัดพื้นหลัง</div>
-        <button onclick="closeEditModal()" class="text-white text-xl leading-none px-2">&times;</button>
+    <div class="edit-modal-panel bg-white rounded-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-2 border-slate-900">
+      <div class="bg-slate-950 text-amber-400 px-4 py-3 flex items-center justify-between gap-2 border-b-2 border-amber-500 shrink-0">
+        <div class="font-black text-sm truncate">✏️ แก้ไขข้อมูล & ตัดพื้นหลัง</div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="editFullscreenBtn" onclick="toggleEditFullscreen()" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40">
+            ⛶ เต็มจอ
+          </button>
+          <button onclick="closeEditModal()" class="text-white text-xl leading-none px-2">&times;</button>
+        </div>
       </div>
-      <div class="p-4 space-y-3 overflow-y-auto">
-        <input id="editId" type="hidden" />
-        <input id="editOldImageUrl" type="hidden" />
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">รหัส LOCATION *</label>
-          <input id="editLocation" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
-        </div>
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">บาร์โค้ดสินค้า *</label>
-          <input id="editBarcode" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div id="editMetaFields" class="space-y-3">
+          <input id="editId" type="hidden" />
+          <input id="editOldImageUrl" type="hidden" />
           <div>
-            <label class="block text-xs font-extrabold text-slate-700 mb-1">รหัสสินค้า / SKU</label>
-            <input id="editSku" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" />
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">รหัส LOCATION *</label>
+            <input id="editLocation" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-extrabold text-slate-700 mb-1">ชื่อสินค้า</label>
-            <input id="editName" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm" />
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">บาร์โค้ดสินค้า *</label>
+            <input id="editBarcode" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">รหัสสินค้า / SKU</label>
+              <input id="editSku" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">ชื่อสินค้า</label>
+              <input id="editName" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
           </div>
         </div>
 
@@ -705,7 +756,7 @@
             </button>
           </div>
 
-          <div class="border-2 border-amber-500 rounded-xl checkerboard h-52 relative flex items-center justify-center overflow-auto">
+          <div class="edit-canvas-stage border-2 border-amber-500 rounded-xl checkerboard h-52 relative flex items-center justify-center overflow-auto">
             <canvas id="editCanvas" class="block max-w-full max-h-52 object-contain canvas-draw"></canvas>
           </div>
 
@@ -730,7 +781,7 @@
               </div>
               <div>
                 <label class="block text-slate-300 mb-0.5">หัวปากกา: <span id="editBrushSizeVal" class="text-amber-400">22</span>px</label>
-                <input id="editBrushSize" type="range" min="4" max="70" value="22" class="w-full accent-amber-500" oninput="document.getElementById('editBrushSizeVal').textContent=this.value" />
+                <input id="editBrushSize" type="range" min="4" max="70" value="22" class="w-full accent-amber-500" oninput="document.getElementById('editBrushSizeVal').textContent=this.value; refreshActiveBrushRing();" />
               </div>
               <div>
                 <label class="block text-slate-300 mb-0.5">ตัดอัตโนมัติ: <span id="editAutoTolVal" class="text-emerald-400">38</span></label>
@@ -798,6 +849,10 @@
     let editUndoStack = [];
     let editImageDirty = false;
     let editCanvasTainted = false;
+    let editFullscreen = false;
+
+    // Brush Ring tracking
+    let activeRingState = null; // { canvas, sizeSliderId, mode, clientX, clientY }
 
     window.addEventListener('DOMContentLoaded', async () => {
       setupCanvasEvents();
@@ -809,7 +864,48 @@
       el.className = 'text-[11px] bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-full font-extrabold shrink-0';
     });
 
+    function showBrushRing(canvas, sizeSliderId, mode, clientX, clientY) {
+      const ring = document.getElementById('brushRing');
+      if (!canvas || (mode !== 'erase' && mode !== 'restore')) {
+        hideBrushRing();
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !canvas.width) {
+        hideBrushRing();
+        return;
+      }
+      const sizePx = Number(document.getElementById(sizeSliderId)?.value || 22);
+      const scaleX = rect.width / canvas.width;
+      const diameter = Math.max(8, sizePx * scaleX);
+      activeRingState = { canvas, sizeSliderId, mode, clientX, clientY };
+      ring.className = `brush-ring no-print ${mode}`;
+      ring.style.width = `${diameter}px`;
+      ring.style.height = `${diameter}px`;
+      ring.style.left = `${clientX}px`;
+      ring.style.top = `${clientY}px`;
+      ring.style.display = 'block';
+    }
+
+    function hideBrushRing() {
+      activeRingState = null;
+      const ring = document.getElementById('brushRing');
+      if (ring) ring.style.display = 'none';
+    }
+
+    function refreshActiveBrushRing() {
+      if (!activeRingState) return;
+      showBrushRing(
+        activeRingState.canvas,
+        activeRingState.sizeSliderId,
+        activeRingState.mode,
+        activeRingState.clientX,
+        activeRingState.clientY
+      );
+    }
+
     function switchTab(name) {
+      hideBrushRing();
       ['scan', 'list', 'master'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
         const btn = document.getElementById(`tabBtn-${t}`);
@@ -1206,9 +1302,14 @@
     function setBrushMode(mode) {
       brushMode = mode;
       const canvas = document.getElementById('bgCanvas');
-      canvas.classList.remove('canvas-draw', 'canvas-pan');
+      canvas.classList.remove('canvas-draw', 'canvas-brush', 'canvas-pan');
       if (mode === 'pan') canvas.classList.add('canvas-pan');
+      else if (mode === 'erase' || mode === 'restore') canvas.classList.add('canvas-brush');
       else canvas.classList.add('canvas-draw');
+
+      if (mode !== 'erase' && mode !== 'restore' && activeRingState?.canvas === canvas) {
+        hideBrushRing();
+      }
 
       const modes = ['magic', 'erase', 'restore', 'pan'];
       modes.forEach(m => {
@@ -1292,11 +1393,23 @@
       const canvas = document.getElementById('bgCanvas');
       const viewport = document.getElementById('canvasViewport');
 
+      canvas.addEventListener('pointerenter', (e) => {
+        if (!origImageObj) return;
+        if (brushMode === 'erase' || brushMode === 'restore') {
+          showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        if (!isDrawing) hideBrushRing();
+      });
+
       canvas.addEventListener('pointerdown', (e) => {
         if (!origImageObj) return;
         e.preventDefault();
 
         if (brushMode === 'pan') {
+          hideBrushRing();
           isPanning = true;
           canvas.setPointerCapture(e.pointerId);
           panStart = { x: e.clientX, y: e.clientY, scrollLeft: viewport.scrollLeft, scrollTop: viewport.scrollTop };
@@ -1312,6 +1425,7 @@
         }
 
         if (brushMode === 'erase' || brushMode === 'restore') {
+          showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
           isDrawing = true;
           canvas.setPointerCapture(e.pointerId);
           lastPt = pt;
@@ -1320,6 +1434,9 @@
       });
 
       canvas.addEventListener('pointermove', (e) => {
+        if (brushMode === 'erase' || brushMode === 'restore') {
+          showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
+        }
         if (isPanning) {
           e.preventDefault();
           viewport.scrollLeft = panStart.scrollLeft - (e.clientX - panStart.x);
@@ -1338,6 +1455,7 @@
         isDrawing = false;
         isPanning = false;
         lastPt = null;
+        if (e.pointerType !== 'mouse') hideBrushRing();
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       };
       canvas.addEventListener('pointerup', stopAll);
@@ -1355,6 +1473,7 @@
       origOffscreenCanvas = null;
       undoStack = [];
       updateUndoUI();
+      hideBrushRing();
       document.getElementById('previewBox').classList.add('hidden');
       document.getElementById('bgStatus').textContent = '';
       syncLivePreview();
@@ -1467,7 +1586,7 @@
                 <button onclick="openPreviewModal('${it.id}')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs px-2.5 py-1 rounded-lg font-extrabold">👁️ พรีวิวป้าย</button>
                 <button onclick="printSingle('${it.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg font-bold">ปริ้น</button>
                 <button onclick="openEditModal('${it.id}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs px-2.5 py-1 rounded-lg font-extrabold">แก้ไข</button>
-                <button onclick="deleteItem('${it.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-2 py-1 rounded-lg font-semibold">ลบ</button>
+                <button onclick="deleteItem('${it.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-2.5 py-1 rounded-lg font-semibold">ลบ</button>
               </div>
             </div>
           </div>`;
@@ -1593,7 +1712,22 @@
       renderList();
     }
 
-    // ========= Edit Modal + BG Studio =========
+    // ========= Edit Modal + BG Studio + Fullscreen =========
+    function applyEditFullscreenState(full) {
+      editFullscreen = full;
+      const modal = document.getElementById('editModal');
+      const metaFields = document.getElementById('editMetaFields');
+      const btn = document.getElementById('editFullscreenBtn');
+      modal.classList.toggle('edit-modal-fullscreen', full);
+      metaFields.classList.toggle('hidden', full);
+      btn.textContent = full ? '🗗 ย่อจอ' : '⛶ เต็มจอ';
+      refreshActiveBrushRing();
+    }
+
+    function toggleEditFullscreen() {
+      applyEditFullscreenState(!editFullscreen);
+    }
+
     function openEditModal(id) {
       const it = allItems.find(x => String(x.id) === String(id));
       if (!it) return;
@@ -1608,6 +1742,7 @@
       editCanvasTainted = false;
       editUndoStack = [];
       updateEditUndoUI();
+      applyEditFullscreenState(false);
       setEditBrushMode('magic');
 
       const modal = document.getElementById('editModal');
@@ -1727,6 +1862,15 @@
 
     function setEditBrushMode(mode) {
       editBrushMode = mode;
+      const canvas = document.getElementById('editCanvas');
+      canvas.classList.remove('canvas-draw', 'canvas-brush');
+      if (mode === 'erase' || mode === 'restore') canvas.classList.add('canvas-brush');
+      else canvas.classList.add('canvas-draw');
+
+      if (mode !== 'erase' && mode !== 'restore' && activeRingState?.canvas === canvas) {
+        hideBrushRing();
+      }
+
       ['magic', 'erase', 'restore'].forEach(m => {
         const btn = document.getElementById(`editBrush-${m}`);
         const activeCls = m === 'magic' ? 'bg-purple-600 text-white ring-2 ring-purple-300'
@@ -1760,11 +1904,24 @@
 
     function setupEditCanvasEvents() {
       const canvas = document.getElementById('editCanvas');
+
+      canvas.addEventListener('pointerenter', (e) => {
+        if (!editImageObj) return;
+        if (editBrushMode === 'erase' || editBrushMode === 'restore') {
+          showBrushRing(canvas, 'editBrushSize', editBrushMode, e.clientX, e.clientY);
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        if (!editDrawing) hideBrushRing();
+      });
+
       canvas.addEventListener('pointerdown', (e) => {
         if (!editImageObj) return;
         e.preventDefault();
         const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
         if (editBrushMode === 'magic') {
+          hideBrushRing();
           if (editCanvasTainted) {
             document.getElementById('editBgStatus').textContent = 'รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ดูดสี';
             return;
@@ -1773,6 +1930,7 @@
           magicEraseOnCanvas(canvas, pt.x, pt.y, Number(document.getElementById('editMagicTol').value), document.getElementById('editBgStatus'), () => { editImageDirty = true; });
           return;
         }
+        showBrushRing(canvas, 'editBrushSize', editBrushMode, e.clientX, e.clientY);
         pushEditUndoSnapshot();
         editDrawing = true;
         canvas.setPointerCapture(e.pointerId);
@@ -1782,6 +1940,9 @@
       });
 
       canvas.addEventListener('pointermove', (e) => {
+        if (editBrushMode === 'erase' || editBrushMode === 'restore') {
+          showBrushRing(canvas, 'editBrushSize', editBrushMode, e.clientX, e.clientY);
+        }
         if (!editDrawing) return;
         e.preventDefault();
         const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
@@ -1792,6 +1953,7 @@
       const stopEdit = (e) => {
         editDrawing = false;
         editLastPt = null;
+        if (e.pointerType !== 'mouse') hideBrushRing();
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       };
       canvas.addEventListener('pointerup', stopEdit);
@@ -1841,6 +2003,8 @@
     }
 
     function closeEditModal() {
+      hideBrushRing();
+      applyEditFullscreenState(false);
       const modal = document.getElementById('editModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
