@@ -524,6 +524,49 @@
     </div>
   </div>
 
+  <!-- Edit Modal -->
+  <div id="editModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="bg-amber-600 text-white px-4 py-3 flex items-center justify-between">
+        <div class="font-bold text-sm">✏️ แก้ไขข้อมูลรายการ</div>
+        <button onclick="closeEditModal()" class="text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="editId" type="hidden" />
+        <input id="editOldImageUrl" type="hidden" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">รหัส LOCATION *</label>
+          <input id="editLocation" type="text" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">บาร์โค้ดสินค้า *</label>
+          <input id="editBarcode" type="text" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">รหัสสินค้า / SKU</label>
+            <input id="editSku" type="text" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ชื่อสินค้า</label>
+            <input id="editName" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">เปลี่ยนรูปสินค้า (ไม่เลือก = คงรูปเดิม)</label>
+          <input id="editImageFile" type="file" accept="image/*" onchange="previewEditImage(event)" class="block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-semibold" />
+          <div class="mt-2 border rounded-lg checkerboard h-32 flex items-center justify-center overflow-hidden">
+            <img id="editImagePreview" class="max-h-full max-w-full object-contain" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeEditModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-lg text-sm font-semibold">ยกเลิก</button>
+          <button id="saveEditBtn" onclick="updateItem()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-semibold">บันทึกการแก้ไข</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Print Area -->
   <div id="printArea" class="hidden"></div>
 
@@ -1186,6 +1229,7 @@
               <div class="text-xs text-slate-500 font-mono">BC: ${esc(it.barcode)}${it.sku ? ` | SKU: ${esc(it.sku)}` : ''}</div>
               <div class="flex gap-2 mt-2">
                 <button onclick="printSingle('${it.id}')" class="bg-emerald-600 text-white text-xs px-3 py-1 rounded font-semibold">ปริ้นป้าย</button>
+                <button onclick="openEditModal('${it.id}')" class="bg-amber-500 text-white text-xs px-3 py-1 rounded font-semibold">แก้ไข</button>
                 <button onclick="deleteItem('${it.id}')" class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded">ลบ</button>
               </div>
             </div>
@@ -1203,6 +1247,84 @@
       if (checked) allItems.forEach(it => selectedIds.add(it.id));
       else selectedIds.clear();
       renderList();
+    }
+
+    function openEditModal(id) {
+      const it = allItems.find(x => String(x.id) === String(id));
+      if (!it) return;
+      document.getElementById('editId').value = it.id;
+      document.getElementById('editOldImageUrl').value = it.image_url || '';
+      document.getElementById('editLocation').value = it.location_code || '';
+      document.getElementById('editBarcode').value = it.barcode || '';
+      document.getElementById('editSku').value = it.sku || '';
+      document.getElementById('editName').value = it.name || '';
+      document.getElementById('editImageFile').value = '';
+      const img = document.getElementById('editImagePreview');
+      img.src = it.image_url || '';
+      img.classList.toggle('hidden', !it.image_url);
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function previewEditImage(e) {
+      const file = e.target.files?.[0];
+      const img = document.getElementById('editImagePreview');
+      if (!file) return;
+      img.src = URL.createObjectURL(file);
+      img.classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function updateItem() {
+      const id = document.getElementById('editId').value;
+      const location_code = document.getElementById('editLocation').value.trim();
+      const barcode = document.getElementById('editBarcode').value.trim();
+      const sku = document.getElementById('editSku').value.trim();
+      const name = document.getElementById('editName').value.trim();
+      let image_url = document.getElementById('editOldImageUrl').value || null;
+
+      if (!location_code || !barcode) {
+        alert('กรุณากรอก Location และบาร์โค้ดสินค้าให้ครบ');
+        return;
+      }
+
+      const btn = document.getElementById('saveEditBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      try {
+        const file = document.getElementById('editImageFile').files?.[0];
+        if (file) {
+          const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+          const fileName = `edit_${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g, '')}.${ext}`;
+          const { error: upErr } = await db.storage
+            .from(IMAGE_BUCKET)
+            .upload(fileName, file, { contentType: file.type || 'image/png', upsert: false });
+          if (upErr) throw upErr;
+          image_url = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
+        }
+
+        const { error } = await db
+          .from(ITEMS_TABLE)
+          .update({ location_code, barcode, sku, name, image_url })
+          .eq('id', id);
+        if (error) throw error;
+
+        closeEditModal();
+        await loadItems();
+        alert('อัปเดตข้อมูลเรียบร้อย!');
+      } catch (err) {
+        alert('แก้ไขไม่สำเร็จ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกการแก้ไข';
+      }
     }
 
     async function deleteItem(id) {
