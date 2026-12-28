@@ -38,7 +38,6 @@
     .canvas-pan { touch-action: none; cursor: grab; }
     .canvas-pan:active { cursor: grabbing; }
 
-    /* Brush radius ring indicator */
     .brush-ring {
       position: fixed;
       pointer-events: none;
@@ -57,7 +56,6 @@
       background: rgba(16, 185, 129, 0.16);
     }
 
-    /* Racing card accent */
     .racing-card {
       background: #ffffff;
       border: 2px solid #0f172a;
@@ -66,7 +64,6 @@
       box-shadow: 0 10px 25px -12px rgba(0, 0, 0, 0.35);
     }
 
-    /* Edit modal fullscreen mode */
     .edit-modal-fullscreen {
       padding: 0 !important;
     }
@@ -85,6 +82,32 @@
     }
     .edit-modal-fullscreen #editCanvas {
       max-height: 100% !important;
+    }
+
+    /* Scanner viewport helper */
+    .scanner-stage {
+      position: relative;
+      overflow: hidden;
+      background: #000;
+    }
+    .scanner-stage video {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+      transition: transform 0.15s ease-out;
+      transform-origin: center center;
+    }
+    .scan-laser-line {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 50%;
+      height: 2px;
+      background: rgba(245, 158, 11, 0.9);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.95);
+      pointer-events: none;
+      transform: translateY(-50%);
+      z-index: 10;
     }
 
     /* Landscape Label Card */
@@ -111,228 +134,53 @@
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .td-corner-tl {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 74px;
-      height: 74px;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .td-corner-br {
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      width: 122px;
-      height: 92px;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .td-content {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      height: 100%;
-      gap: 8px;
-    }
-    .td-top-bar {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 14px;
-    }
-    .td-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .td-brand-badge {
-      background: #059669;
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 22px;
-      line-height: 1;
-      padding: 6px 10px;
-      border-radius: 7px;
-      letter-spacing: 0.5px;
-    }
-    .td-brand-sub {
-      font-size: 10px;
-      font-weight: 800;
-      line-height: 1.08;
-      color: #0f172a;
-      text-transform: uppercase;
-    }
-    .td-divider-v {
-      width: 2px;
-      height: 36px;
-      background: #1e293b;
-      flex-shrink: 0;
-    }
-    .td-title {
-      font-size: 18px;
-      font-weight: 900;
-      line-height: 1.08;
-      color: #0f172a;
-    }
-    .td-loc-pill {
-      background: #046c4e;
-      color: #ffffff;
-      border-radius: 14px;
-      padding: 8px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      white-space: nowrap;
-    }
-    .td-loc-barcode {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      min-width: 250px;
-    }
-    .td-img-box {
-      flex: 1;
-      min-height: 180px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 6px 24px;
-      overflow: hidden;
-    }
-    .td-img-box img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-    .td-rule {
-      border-top: 2px solid #cbd5e1;
-    }
-    .td-bottom-bar {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      align-items: center;
-      gap: 16px;
-      padding-top: 2px;
-    }
-    .td-meta-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
-    }
-    .td-meta-row {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 19px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-    .td-prod-barcode {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-    }
+    .td-corner-tl { position: absolute; top: 0; left: 0; width: 74px; height: 74px; pointer-events: none; z-index: 1; }
+    .td-corner-br { position: absolute; bottom: 0; right: 0; width: 122px; height: 92px; pointer-events: none; z-index: 1; }
+    .td-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; height: 100%; gap: 8px; }
+    .td-top-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+    .td-header { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .td-brand-badge { background: #059669; color: #ffffff; font-weight: 900; font-size: 22px; line-height: 1; padding: 6px 10px; border-radius: 7px; letter-spacing: 0.5px; }
+    .td-brand-sub { font-size: 10px; font-weight: 800; line-height: 1.08; color: #0f172a; text-transform: uppercase; }
+    .td-divider-v { width: 2px; height: 36px; background: #1e293b; flex-shrink: 0; }
+    .td-title { font-size: 18px; font-weight: 900; line-height: 1.08; color: #0f172a; }
+    .td-loc-pill { background: #046c4e; color: #ffffff; border-radius: 14px; padding: 8px 18px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 24px; font-weight: 900; letter-spacing: 0.4px; white-space: nowrap; }
+    .td-loc-barcode { display: flex; align-items: center; justify-content: flex-end; min-width: 250px; }
+    .td-img-box { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; padding: 6px 24px; overflow: hidden; }
+    .td-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .td-rule { border-top: 2px solid #cbd5e1; }
+    .td-bottom-bar { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 16px; padding-top: 2px; }
+    .td-meta-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .td-meta-row { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 800; color: #0f172a; }
+    .td-prod-barcode { display: flex; align-items: center; justify-content: flex-end; }
 
-    /* Modal Label Preview Stage */
-    .preview-stage-wrap {
-      width: 100%;
-      overflow-x: auto;
-      background: #1e293b;
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .preview-label-frame {
-      width: 820px;
-      min-height: 460px;
-      transform-origin: top left;
-    }
+    .preview-stage-wrap { width: 100%; overflow-x: auto; background: #1e293b; border-radius: 12px; padding: 12px; }
+    .preview-label-frame { width: 820px; min-height: 460px; transform-origin: top left; }
 
     @media print {
-      html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-      }
-      body > *:not(#printArea) {
-        display: none !important;
-      }
-      #printArea {
-        display: block !important;
-        position: static !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .page-break {
-        break-after: page;
-        page-break-after: always;
-      }
-      .td-sheet.single-page .td-label-card {
-        width: 281mm;
-        height: 194mm;
-      }
-      .td-sheet.two-up {
-        grid-template-rows: repeat(2, 94mm);
-      }
-      .td-sheet.two-up .td-label-card {
-        height: 94mm;
-        padding: 8px 14px;
-      }
-      .td-sheet.two-up .td-loc-pill {
-        font-size: 18px;
-        padding: 5px 12px;
-      }
-      .td-sheet.two-up .td-meta-row {
-        font-size: 14px;
-      }
-      .td-sheet.two-up .td-img-box {
-        min-height: 70px;
-        padding: 2px 12px;
-      }
-      .td-sheet.four-up {
-        grid-template-rows: repeat(2, 94mm);
-      }
-      .td-sheet.four-up .td-label-card {
-        height: 94mm;
-        padding: 8px 12px;
-      }
-      .td-sheet.four-up .td-loc-pill {
-        font-size: 15px;
-        padding: 4px 10px;
-      }
-      .td-sheet.four-up .td-meta-row {
-        font-size: 12px;
-      }
-      .td-sheet.four-up .td-img-box {
-        min-height: 60px;
-        padding: 2px 8px;
-      }
-      @page {
-        size: A4 landscape;
-        margin: 8mm;
-      }
+      html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+      body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block !important; position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .page-break { break-after: page; page-break-after: always; }
+      .td-sheet.single-page .td-label-card { width: 281mm; height: 194mm; }
+      .td-sheet.two-up { grid-template-rows: repeat(2, 94mm); }
+      .td-sheet.two-up .td-label-card { height: 94mm; padding: 8px 14px; }
+      .td-sheet.two-up .td-loc-pill { font-size: 18px; padding: 5px 12px; }
+      .td-sheet.two-up .td-meta-row { font-size: 14px; }
+      .td-sheet.two-up .td-img-box { min-height: 70px; padding: 2px 12px; }
+      .td-sheet.four-up { grid-template-rows: repeat(2, 94mm); }
+      .td-sheet.four-up .td-label-card { height: 94mm; padding: 8px 12px; }
+      .td-sheet.four-up .td-loc-pill { font-size: 15px; padding: 4px 10px; }
+      .td-sheet.four-up .td-meta-row { font-size: 12px; }
+      .td-sheet.four-up .td-img-box { min-height: 60px; padding: 2px 8px; }
+      @page { size: A4 landscape; margin: 8mm; }
     }
   </style>
 </head>
 <body class="text-slate-900 min-h-screen pb-12">
 
-  <!-- Shared Brush Radius Indicator -->
   <div id="brushRing" class="brush-ring no-print"></div>
-
-  <!-- Top Hazard Bar -->
   <div class="hazard-stripe h-2 w-full no-print"></div>
 
-  <!-- Header -->
   <header class="bg-slate-950 text-white border-b border-amber-500/40 sticky top-0 z-30 no-print">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
@@ -347,17 +195,10 @@
       </div>
     </div>
 
-    <!-- Tabs -->
     <div class="max-w-6xl mx-auto px-2 pt-1 grid grid-cols-3 gap-1">
-      <button onclick="switchTab('scan')" id="tabBtn-scan" class="py-2.5 text-xs sm:text-sm font-extrabold rounded-t-lg bg-amber-500 text-slate-950">
-        📷 บันทึก / สแกน
-      </button>
-      <button onclick="switchTab('list')" id="tabBtn-list" class="py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-slate-300 hover:bg-slate-900">
-        🖨️ รายการ & ปริ้น
-      </button>
-      <button onclick="switchTab('master')" id="tabBtn-master" class="py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-slate-300 hover:bg-slate-900">
-        📦 Master
-      </button>
+      <button onclick="switchTab('scan')" id="tabBtn-scan" class="py-2.5 text-xs sm:text-sm font-extrabold rounded-t-lg bg-amber-500 text-slate-950">📷 บันทึก / สแกน</button>
+      <button onclick="switchTab('list')" id="tabBtn-list" class="py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-slate-300 hover:bg-slate-900">🖨️ รายการ & ปริ้น</button>
+      <button onclick="switchTab('master')" id="tabBtn-master" class="py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-slate-300 hover:bg-slate-900">📦 Master</button>
     </div>
   </header>
 
@@ -373,9 +214,7 @@
           </div>
           <div class="flex gap-2">
             <input id="locationInput" type="text" placeholder="สแกนหรือพิมพ์ เช่น A13-004-02A-01" oninput="syncLivePreview()" class="flex-1 border-2 border-slate-300 focus:border-amber-500 rounded-xl px-3.5 py-3 text-base font-mono font-bold outline-none" />
-            <button onclick="openScanner('locationInput', 'สแกนบาร์โค้ด LOCATION')" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 border border-amber-500/50 px-4 rounded-xl font-extrabold text-sm whitespace-nowrap">
-              สแกน
-            </button>
+            <button onclick="openScanner('locationInput', 'สแกนบาร์โค้ด LOCATION')" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 border border-amber-500/50 px-4 rounded-xl font-extrabold text-sm whitespace-nowrap">สแกน</button>
           </div>
         </div>
 
@@ -386,9 +225,7 @@
           </div>
           <div class="flex gap-2">
             <input id="barcodeInput" type="text" placeholder="สแกนหรือพิมพ์บาร์โค้ดสินค้า" oninput="lookupMasterDebounced(this.value); syncLivePreview();" class="flex-1 border-2 border-slate-300 focus:border-amber-500 rounded-xl px-3.5 py-3 text-base font-mono font-bold outline-none" />
-            <button onclick="openScanner('barcodeInput', 'สแกนบาร์โค้ดสินค้า', true)" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 border border-amber-500/50 px-4 rounded-xl font-extrabold text-sm whitespace-nowrap">
-              สแกน
-            </button>
+            <button onclick="openScanner('barcodeInput', 'สแกนบาร์โค้ดสินค้า', true)" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 border border-amber-500/50 px-4 rounded-xl font-extrabold text-sm whitespace-nowrap">สแกน</button>
           </div>
 
           <div id="masterMatchBadge" class="hidden text-xs px-3 py-1.5 rounded-lg font-semibold"></div>
@@ -405,7 +242,6 @@
           </div>
         </div>
 
-        <!-- Photo & Auto Remove BG + Magic Wand + Manual Brush + Zoom -->
         <div class="racing-card p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <label class="block text-sm font-black text-slate-900">03. รูปภาพสินค้า</label>
@@ -416,12 +252,8 @@
           <input id="galleryInput" type="file" accept="image/*" class="hidden" onchange="handleImagePicked(event)" />
 
           <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="document.getElementById('cameraInput').click()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-3.5 rounded-xl font-extrabold text-sm shadow">
-              📸 ถ่ายรูปสินค้า
-            </button>
-            <button onclick="document.getElementById('galleryInput').click()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 py-3.5 rounded-xl font-extrabold text-sm shadow">
-              🖼️ เลือกจากอัลบั้ม
-            </button>
+            <button onclick="document.getElementById('cameraInput').click()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white py-3.5 rounded-xl font-extrabold text-sm shadow">📸 ถ่ายรูปสินค้า</button>
+            <button onclick="document.getElementById('galleryInput').click()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 py-3.5 rounded-xl font-extrabold text-sm shadow">🖼️ เลือกจากอัลบั้ม</button>
           </div>
 
           <div id="previewBox" class="hidden space-y-3 pt-2">
@@ -449,27 +281,14 @@
               </div>
             </div>
 
-            <!-- Toolbar -->
             <div class="bg-slate-900 text-white border border-slate-700 rounded-xl p-3 space-y-3">
               <div class="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 items-center">
-                <button type="button" onclick="setBrushMode('magic')" id="brushBtn-magic" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-                  🪄 ดูดสีลบ
-                </button>
-                <button type="button" onclick="setBrushMode('erase')" id="brushBtn-erase" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-                  🧹 ปากกาลบ
-                </button>
-                <button type="button" onclick="setBrushMode('restore')" id="brushBtn-restore" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-                  ✏️ ปากกาเติม
-                </button>
-                <button type="button" onclick="setBrushMode('pan')" id="brushBtn-pan" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">
-                  ✋ เลื่อนดู
-                </button>
-                <button type="button" onclick="undoCanvas()" id="undoBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>
-                  ↩️ ย้อน (<span id="undoCount">0</span>)
-                </button>
-                <button type="button" onclick="runRemoveBg(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 sm:ml-auto">
-                  รีเซ็ต
-                </button>
+                <button type="button" onclick="setBrushMode('magic')" id="brushBtn-magic" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">🪄 ดูดสีลบ</button>
+                <button type="button" onclick="setBrushMode('erase')" id="brushBtn-erase" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">🧹 ปากกาลบ</button>
+                <button type="button" onclick="setBrushMode('restore')" id="brushBtn-restore" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">✏️ ปากกาเติม</button>
+                <button type="button" onclick="setBrushMode('pan')" id="brushBtn-pan" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">✋ เลื่อนดู</button>
+                <button type="button" onclick="undoCanvas()" id="undoBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>↩️ ย้อน (<span id="undoCount">0</span>)</button>
+                <button type="button" onclick="runRemoveBg(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 sm:ml-auto">รีเซ็ต</button>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
@@ -490,7 +309,7 @@
                 </div>
                 <div>
                   <label for="brushSizeSlider" class="block text-xs font-semibold text-slate-300 mb-1">หัวปากกา: <span id="brushSizeVal" class="text-amber-400">22</span> px</label>
-                  <input id="brushSizeSlider" type="range" min="4" max="70" value="22" class="w-full accent-amber-500" oninput="document.getElementById('brushSizeVal').textContent=this.value" />
+                  <input id="brushSizeSlider" type="range" min="4" max="70" value="22" class="w-full accent-amber-500" oninput="document.getElementById('brushSizeVal').textContent=this.value; refreshActiveBrushRing();" />
                 </div>
                 <div>
                   <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1">
@@ -502,30 +321,22 @@
               </div>
 
               <div class="flex gap-2 pt-1">
-                <button type="button" onclick="document.getElementById('cameraInput').click()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-lg text-sm font-extrabold">
-                  🔄 ถ่ายใหม่
-                </button>
-                <button type="button" onclick="clearImage()" class="px-4 bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg text-sm font-bold">
-                  ลบรูป
-                </button>
+                <button type="button" onclick="document.getElementById('cameraInput').click()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-lg text-sm font-extrabold">🔄 ถ่ายใหม่</button>
+                <button type="button" onclick="clearImage()" class="px-4 bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg text-sm font-bold">ลบรูป</button>
               </div>
             </div>
           </div>
         </div>
 
-        <button id="saveBtn" onclick="saveItem()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 py-4 rounded-xl font-black text-base shadow-xl border-2 border-slate-950">
-          💾 บันทึกข้อมูลเข้าสู่ระบบ
-        </button>
+        <button id="saveBtn" onclick="saveItem()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 py-4 rounded-xl font-black text-base shadow-xl border-2 border-slate-950">💾 บันทึกข้อมูลเข้าสู่ระบบ</button>
       </div>
 
-      <!-- Right / Live Label Monitor (Desktop only) -->
       <aside class="hidden lg:block lg:col-span-5 sticky top-28 space-y-3">
         <div class="bg-slate-950 text-white border border-amber-500/40 rounded-2xl p-4 space-y-3 shadow-xl">
           <div class="flex items-center justify-between">
             <span class="text-xs font-black tracking-wider uppercase text-amber-400">Live Label Monitor</span>
             <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">A4 Landscape</span>
           </div>
-
           <div class="bg-white text-slate-900 rounded-xl border-2 border-emerald-700 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
@@ -534,16 +345,11 @@
               </div>
               <svg id="liveBcLoc" class="max-w-[160px]"></svg>
             </div>
-
-            <div class="bg-emerald-800 text-white rounded-lg py-1.5 px-3 text-center font-mono font-black text-sm tracking-wide">
-              Location : <span id="liveLocText">-</span>
-            </div>
-
+            <div class="bg-emerald-800 text-white rounded-lg py-1.5 px-3 text-center font-mono font-black text-sm tracking-wide">Location : <span id="liveLocText">-</span></div>
             <div class="h-36 checkerboard rounded-lg border flex items-center justify-center overflow-hidden">
               <img id="liveImgPreview" class="max-h-full max-w-full object-contain hidden" />
               <span id="liveImgPlaceholder" class="text-xs text-slate-400 font-semibold">รอรูปภาพสินค้า</span>
             </div>
-
             <div class="border-t pt-2 flex items-center justify-between gap-2">
               <div class="min-w-0 text-xs">
                 <div class="font-extrabold truncate">SKU: <span id="liveSkuText" class="font-mono">-</span></div>
@@ -565,9 +371,7 @@
           <option value="2">A4 แนวนอน (2 ป้าย/หน้า)</option>
           <option value="4">A4 แนวนอน (4 ป้าย/หน้า)</option>
         </select>
-        <button onclick="printSelected()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-extrabold whitespace-nowrap">
-          🖨️ ปริ้นที่เลือก (<span id="selectedCount">0</span>)
-        </button>
+        <button onclick="printSelected()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-extrabold whitespace-nowrap">🖨️ ปริ้นที่เลือก (<span id="selectedCount">0</span>)</button>
         <button onclick="loadItems()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 px-3 py-2 rounded-xl text-sm font-bold">↻</button>
       </div>
 
@@ -591,17 +395,13 @@
           <input id="mSku" type="text" placeholder="รหัสภายใน (SKU)" class="border-2 border-slate-200 focus:border-amber-500 rounded-xl px-3 py-2 text-sm font-mono outline-none" />
           <input id="mName" type="text" placeholder="ชื่อสินค้า *" class="border-2 border-slate-200 focus:border-amber-500 rounded-xl px-3 py-2 text-sm outline-none" />
         </div>
-        <button onclick="saveMaster()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 px-4 py-2.5 rounded-xl text-sm font-extrabold">
-          + บันทึก Master
-        </button>
+        <button onclick="saveMaster()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 px-4 py-2.5 rounded-xl text-sm font-extrabold">+ บันทึก Master</button>
       </div>
 
       <div class="racing-card p-4 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-black text-base text-slate-900">นำเข้าจากไฟล์ Excel (.xlsx)</h2>
-          <button type="button" onclick="downloadMasterTemplate()" class="text-xs bg-slate-900 hover:bg-slate-800 text-amber-400 px-3 py-1.5 rounded-lg font-bold">
-            ⬇️ ดาวน์โหลดไฟล์ตัวอย่าง .xlsx
-          </button>
+          <button type="button" onclick="downloadMasterTemplate()" class="text-xs bg-slate-900 hover:bg-slate-800 text-amber-400 px-3 py-1.5 rounded-lg font-bold">⬇️ ดาวน์โหลดไฟล์ตัวอย่าง .xlsx</button>
         </div>
         <p class="text-xs text-slate-500">คอลัมน์เรียงตามลำดับ: <code>barcode</code>, <code>sku</code>, <code>name</code> (รองรับหัวคอลัมน์ไทย/อังกฤษ และตัดแถว barcode ซ้ำอัตโนมัติ)</p>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="importMasterExcel(event)" class="block w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold hover:file:bg-amber-400" />
@@ -649,7 +449,6 @@
           <button onclick="closePreviewModal()" class="text-white text-xl leading-none px-2">&times;</button>
         </div>
       </div>
-
       <div class="p-3 sm:p-4 overflow-auto flex-1">
         <div class="preview-stage-wrap">
           <div id="previewLabelFrame" class="preview-label-frame">
@@ -657,48 +456,43 @@
           </div>
         </div>
       </div>
-
       <div class="bg-slate-900 px-4 py-3 border-t border-slate-800 flex flex-wrap gap-2 justify-between items-center">
         <div class="flex gap-2">
-          <button type="button" onclick="previewEditCurrent()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-black">
-            ✏️ แก้ไข / ตัดพื้นหลัง
-          </button>
-          <button type="button" onclick="previewDeleteCurrent()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold">
-            🗑️ ลบรายการนี้
-          </button>
+          <button type="button" onclick="previewEditCurrent()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-black">✏️ แก้ไข / ตัดพื้นหลัง</button>
+          <button type="button" onclick="previewDeleteCurrent()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold">🗑️ ลบรายการนี้</button>
         </div>
         <div class="flex gap-2">
-          <button type="button" onclick="previewPrintCurrent()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold">
-            🖨️ ปริ้นป้ายนี้
-          </button>
-          <button type="button" onclick="closePreviewModal()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold">
-            ปิด
-          </button>
+          <button type="button" onclick="previewPrintCurrent()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold">🖨️ ปริ้นป้ายนี้</button>
+          <button type="button" onclick="closePreviewModal()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold">ปิด</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Scanner Modal -->
+  <!-- Scanner Modal (Upgraded Zoom + Tap Focus + Laser Guide) -->
   <div id="scannerModal" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-slate-950 border border-amber-500/50 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-800">
         <div>
           <div id="scannerTitle" class="font-black text-sm text-amber-400">สแกนบาร์โค้ด</div>
-          <div id="scannerSub" class="text-[11px] text-slate-300">จัดเส้นบาร์โค้ดให้อยู่กลางกรอบแนวนอน</div>
+          <div id="scannerSub" class="text-[11px] text-slate-300">จัดเส้นบาร์โค้ดให้อยู่กลางกรอบ • แตะจอเพื่อโฟกัส</div>
         </div>
         <button onclick="closeScanner()" class="text-white text-xl leading-none px-2">&times;</button>
       </div>
-      <div class="p-3 bg-black">
-        <div id="qrReader" class="w-full rounded-lg overflow-hidden"></div>
+      <div class="scanner-stage" onclick="triggerTapFocus()">
+        <div id="qrReader" class="w-full overflow-hidden"></div>
+        <div class="scan-laser-line"></div>
+      </div>
+      <div class="px-3 pt-3 bg-slate-900 flex items-center gap-1.5 text-xs">
+        <span class="text-slate-400 font-bold mr-1">ซูม:</span>
+        <button type="button" onclick="setScannerZoom(1)" id="zoomBtn-1" class="px-2.5 py-1.5 rounded-lg font-extrabold bg-amber-500 text-slate-950">1x</button>
+        <button type="button" onclick="setScannerZoom(1.5)" id="zoomBtn-1.5" class="px-2.5 py-1.5 rounded-lg font-bold bg-slate-800 text-slate-200">1.5x</button>
+        <button type="button" onclick="setScannerZoom(2)" id="zoomBtn-2" class="px-2.5 py-1.5 rounded-lg font-bold bg-slate-800 text-slate-200">2x</button>
+        <button type="button" onclick="triggerTapFocus()" class="ml-auto px-2.5 py-1.5 rounded-lg font-bold bg-slate-800 text-amber-300">🎯 โฟกัส</button>
       </div>
       <div class="p-3 bg-slate-900 flex gap-2">
-        <button type="button" id="torchBtn" onclick="toggleTorch()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-lg text-xs font-extrabold">
-          🔦 ไฟฉาย
-        </button>
-        <button type="button" onclick="document.getElementById('barcodeSnapInput').click()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-xs font-extrabold">
-          📷 ถ่ายรูปอ่านบาร์
-        </button>
+        <button type="button" id="torchBtn" onclick="toggleTorch()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 py-2 rounded-lg text-xs font-extrabold">🔦 ไฟฉาย</button>
+        <button type="button" onclick="document.getElementById('barcodeSnapInput').click()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-xs font-extrabold">📷 ถ่ายรูปอ่านบาร์</button>
         <input id="barcodeSnapInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanFromPhotoFile(event)" />
       </div>
       <div class="p-3 text-center">
@@ -707,15 +501,13 @@
     </div>
   </div>
 
-  <!-- Edit Modal (with BG Removal Studio + Fullscreen Toggle) -->
+  <!-- Edit Modal -->
   <div id="editModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
     <div class="edit-modal-panel bg-white rounded-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-2 border-slate-900">
       <div class="bg-slate-950 text-amber-400 px-4 py-3 flex items-center justify-between gap-2 border-b-2 border-amber-500 shrink-0">
         <div class="font-black text-sm truncate">✏️ แก้ไขข้อมูล & ตัดพื้นหลัง</div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="editFullscreenBtn" onclick="toggleEditFullscreen()" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40">
-            ⛶ เต็มจอ
-          </button>
+          <button type="button" id="editFullscreenBtn" onclick="toggleEditFullscreen()" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40">⛶ เต็มจอ</button>
           <button onclick="closeEditModal()" class="text-white text-xl leading-none px-2">&times;</button>
         </div>
       </div>
@@ -751,27 +543,20 @@
 
           <div class="flex flex-wrap gap-2">
             <input id="editImageFile" type="file" accept="image/*" onchange="handleEditImagePicked(event)" class="flex-1 min-w-[180px] text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold" />
-            <button type="button" onclick="loadExistingImageIntoEditCanvas()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400">
-              โหลดรูปเดิมมาตัดใหม่
-            </button>
+            <button type="button" onclick="loadExistingImageIntoEditCanvas()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400">โหลดรูปเดิมมาตัดใหม่</button>
           </div>
 
           <div class="edit-canvas-stage border-2 border-amber-500 rounded-xl checkerboard h-52 relative flex items-center justify-center overflow-auto">
             <canvas id="editCanvas" class="block max-w-full max-h-52 object-contain canvas-draw"></canvas>
           </div>
 
-          <!-- Edit Studio Toolbar -->
           <div class="bg-slate-900 text-white border border-slate-700 rounded-xl p-2.5 space-y-2.5">
             <div class="flex flex-wrap gap-1.5 items-center">
               <button type="button" onclick="setEditBrushMode('magic')" id="editBrush-magic" class="px-2.5 py-1 rounded-lg text-xs font-bold">🪄 ดูดสีลบ</button>
               <button type="button" onclick="setEditBrushMode('erase')" id="editBrush-erase" class="px-2.5 py-1 rounded-lg text-xs font-bold">🧹 ปากกาลบ</button>
               <button type="button" onclick="setEditBrushMode('restore')" id="editBrush-restore" class="px-2.5 py-1 rounded-lg text-xs font-bold">✏️ ปากกาเติม</button>
-              <button type="button" onclick="undoEditCanvas()" id="editUndoBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>
-                ↩️ ย้อน (<span id="editUndoCount">0</span>)
-              </button>
-              <button type="button" onclick="runEditAutoRemoveBg()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white ml-auto">
-                ตัดขอบอัตโนมัติ
-              </button>
+              <button type="button" onclick="undoEditCanvas()" id="editUndoBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>↩️ ย้อน (<span id="editUndoCount">0</span>)</button>
+              <button type="button" onclick="runEditAutoRemoveBg()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white ml-auto">ตัดขอบอัตโนมัติ</button>
             </div>
 
             <div class="grid grid-cols-3 gap-2 text-xs">
@@ -792,9 +577,7 @@
         </div>
 
         <div class="flex flex-wrap gap-2 pt-2">
-          <button type="button" onclick="moveEditToScanStudio()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-2.5 rounded-xl text-xs font-extrabold">
-            เปิดในหน้าบันทึก
-          </button>
+          <button type="button" onclick="moveEditToScanStudio()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-2.5 rounded-xl text-xs font-extrabold">เปิดในหน้าบันทึก</button>
           <button onclick="closeEditModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
           <button id="saveEditBtn" onclick="updateItem()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl text-sm font-black">บันทึกการแก้ไข</button>
         </div>
@@ -802,7 +585,6 @@
     </div>
   </div>
 
-  <!-- Print Area -->
   <div id="printArea" class="hidden"></div>
 
   <script>
@@ -822,10 +604,12 @@
     let html5Qr = null;
     let nativeDetector = null;
     let nativeLoopId = null;
+    let cropCanvas = null;
     let scanLocked = false;
     let activeScanTarget = null;
     let activeScanLookup = false;
     let torchOn = false;
+    let scannerZoom = 1;
 
     let origImageObj = null;
     let origOffscreenCanvas = null;
@@ -840,7 +624,6 @@
     const MAX_UNDO = 12;
     let lookupTimer = null;
 
-    // Edit Modal BG Studio state
     let editImageObj = null;
     let editOrigOffscreen = null;
     let editBrushMode = 'magic';
@@ -850,9 +633,7 @@
     let editImageDirty = false;
     let editCanvasTainted = false;
     let editFullscreen = false;
-
-    // Brush Ring tracking
-    let activeRingState = null; // { canvas, sizeSliderId, mode, clientX, clientY }
+    let activeRingState = null;
 
     window.addEventListener('DOMContentLoaded', async () => {
       setupCanvasEvents();
@@ -866,18 +647,11 @@
 
     function showBrushRing(canvas, sizeSliderId, mode, clientX, clientY) {
       const ring = document.getElementById('brushRing');
-      if (!canvas || (mode !== 'erase' && mode !== 'restore')) {
-        hideBrushRing();
-        return;
-      }
+      if (!canvas || (mode !== 'erase' && mode !== 'restore')) { hideBrushRing(); return; }
       const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !canvas.width) {
-        hideBrushRing();
-        return;
-      }
+      if (!rect.width || !canvas.width) { hideBrushRing(); return; }
       const sizePx = Number(document.getElementById(sizeSliderId)?.value || 22);
-      const scaleX = rect.width / canvas.width;
-      const diameter = Math.max(8, sizePx * scaleX);
+      const diameter = Math.max(8, sizePx * (rect.width / canvas.width));
       activeRingState = { canvas, sizeSliderId, mode, clientX, clientY };
       ring.className = `brush-ring no-print ${mode}`;
       ring.style.width = `${diameter}px`;
@@ -895,13 +669,7 @@
 
     function refreshActiveBrushRing() {
       if (!activeRingState) return;
-      showBrushRing(
-        activeRingState.canvas,
-        activeRingState.sizeSliderId,
-        activeRingState.mode,
-        activeRingState.clientX,
-        activeRingState.clientY
-      );
+      showBrushRing(activeRingState.canvas, activeRingState.sizeSliderId, activeRingState.mode, activeRingState.clientX, activeRingState.clientY);
     }
 
     function switchTab(name) {
@@ -909,11 +677,9 @@
       ['scan', 'list', 'master'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
         const btn = document.getElementById(`tabBtn-${t}`);
-        if (t === name) {
-          btn.className = 'py-2.5 text-xs sm:text-sm font-extrabold rounded-t-lg bg-amber-500 text-slate-950';
-        } else {
-          btn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-slate-300 hover:bg-slate-900';
-        }
+        btn.className = t === name
+          ? 'py-2.5 text-xs sm:text-sm font-extrabold rounded-t-lg bg-amber-500 text-slate-950'
+          : 'py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-slate-300 hover:bg-slate-900';
       });
       if (name === 'list') loadItems();
       if (name === 'master') loadMasters();
@@ -945,14 +711,13 @@
         if (loc) JsBarcode('#liveBcLoc', loc, { format: 'CODE128', width: 1.4, height: 30, displayValue: false, margin: 0 });
         else document.getElementById('liveBcLoc').innerHTML = '';
       } catch (_) {}
-
       try {
         if (bc) JsBarcode('#liveBcProd', bc, { format: 'CODE128', width: 1.4, height: 32, displayValue: false, margin: 0 });
         else document.getElementById('liveBcProd').innerHTML = '';
       } catch (_) {}
     }
 
-    // ========= Scanner =========
+    // ========= Scanner (Easier & Wider) =========
     function applyScanResult(decodedText) {
       if (scanLocked) return;
       const val = (decodedText || '').trim();
@@ -962,30 +727,84 @@
       document.getElementById(activeScanTarget).value = val;
       syncLivePreview();
       if (activeScanLookup) lookupMaster(val);
-      setTimeout(() => closeScanner(), 180);
+      setTimeout(() => closeScanner(), 160);
+    }
+
+    function updateZoomButtonsUI() {
+      [1, 1.5, 2].forEach(z => {
+        const btn = document.getElementById(`zoomBtn-${z}`);
+        if (!btn) return;
+        btn.className = scannerZoom === z
+          ? 'px-2.5 py-1.5 rounded-lg font-extrabold bg-amber-500 text-slate-950'
+          : 'px-2.5 py-1.5 rounded-lg font-bold bg-slate-800 text-slate-200';
+      });
+    }
+
+    async function setScannerZoom(z) {
+      scannerZoom = z;
+      updateZoomButtonsUI();
+      const video = document.querySelector('#qrReader video');
+      if (video) video.style.transform = z > 1 ? `scale(${z})` : '';
+
+      try {
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        const caps = track?.getCapabilities?.();
+        if (track && caps && 'zoom' in caps) {
+          const target = Math.min(caps.zoom.max, Math.max(caps.zoom.min, z));
+          await track.applyConstraints({ advanced: [{ zoom: target }] });
+          if (video) video.style.transform = '';
+        }
+      } catch (_) {}
+    }
+
+    async function triggerTapFocus() {
+      const video = document.querySelector('#qrReader video');
+      const track = video?.srcObject?.getVideoTracks?.()[0];
+      if (!track) return;
+      try {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+        document.getElementById('scannerSub').textContent = 'โฟกัสกล้องแล้ว — ถือให้นิ่ง 1 วินาที';
+      } catch (_) {}
     }
 
     function startNativeFastLoop() {
       if (!('BarcodeDetector' in window)) return;
       try {
-        nativeDetector = new BarcodeDetector({ formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'itf'] });
+        nativeDetector = new BarcodeDetector({ formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code'] });
       } catch (_) {
         nativeDetector = null;
         return;
       }
+
+      if (!cropCanvas) cropCanvas = document.createElement('canvas');
+      const cctx = cropCanvas.getContext('2d', { willReadFrequently: true });
+
       const tick = async () => {
         if (scanLocked || !html5Qr) return;
         const video = document.querySelector('#qrReader video');
         if (video && video.readyState >= 2 && video.videoWidth > 0) {
           try {
+            // 1) Try full frame
             const codes = await nativeDetector.detect(video);
             if (codes && codes.length > 0 && codes[0].rawValue) {
               applyScanResult(codes[0].rawValue);
               return;
             }
+            // 2) Fallback: horizontal center strip crop for long location barcodes
+            const vw = video.videoWidth, vh = video.videoHeight;
+            const stripH = Math.max(120, Math.round(vh * 0.34));
+            const stripY = Math.round((vh - stripH) / 2);
+            cropCanvas.width = vw;
+            cropCanvas.height = stripH;
+            cctx.drawImage(video, 0, stripY, vw, stripH, 0, 0, vw, stripH);
+            const stripCodes = await nativeDetector.detect(cropCanvas);
+            if (stripCodes && stripCodes.length > 0 && stripCodes[0].rawValue) {
+              applyScanResult(stripCodes[0].rawValue);
+              return;
+            }
           } catch (_) {}
         }
-        nativeLoopId = requestAnimationFrame(() => setTimeout(tick, 70));
+        nativeLoopId = requestAnimationFrame(() => setTimeout(tick, 75));
       };
       nativeLoopId = requestAnimationFrame(tick);
     }
@@ -995,36 +814,36 @@
       activeScanLookup = shouldLookup;
       scanLocked = false;
       torchOn = false;
+      scannerZoom = 1;
+      updateZoomButtonsUI();
       document.getElementById('torchBtn').textContent = '🔦 ไฟฉาย';
       document.getElementById('scannerTitle').textContent = title;
-      document.getElementById('scannerSub').textContent = 'จัดเส้นบาร์โค้ดให้อยู่กลางกรอบแนวนอน';
+      document.getElementById('scannerSub').textContent = 'จัดเส้นบาร์โค้ดให้อยู่กลางกรอบ • แตะจอเพื่อโฟกัส';
       const modal = document.getElementById('scannerModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      const formats = [
-        Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.ITF
-      ];
-
-      html5Qr = new Html5Qrcode('qrReader', { formatsToSupport: formats, verbose: false });
+      html5Qr = new Html5Qrcode('qrReader', { verbose: false });
       const isLocation = targetInputId === 'locationInput';
 
       try {
         await html5Qr.start(
-          { facingMode: 'environment' },
+          {
+            facingMode: 'environment',
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
           {
             fps: 24,
             qrbox: (vw, vh) => isLocation
-              ? { width: Math.min(Math.floor(vw * 0.96), 460), height: Math.min(Math.floor(vh * 0.2), 95) }
-              : { width: Math.min(Math.floor(vw * 0.9), 380), height: Math.min(Math.floor(vh * 0.3), 150) },
+              ? { width: Math.min(Math.floor(vw * 0.96), 540), height: Math.min(Math.floor(vh * 0.32), 140) }
+              : { width: Math.min(Math.floor(vw * 0.94), 460), height: Math.min(Math.floor(vh * 0.38), 190) },
             experimentalFeatures: { useBarCodeDetectorIfSupported: true }
           },
           (decodedText) => applyScanResult(decodedText),
           () => {}
         );
+        setTimeout(() => triggerTapFocus(), 350);
         startNativeFastLoop();
       } catch (err) {
         alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err + ')');
@@ -1051,7 +870,7 @@
       try {
         if ('BarcodeDetector' in window) {
           const bmp = await createImageBitmap(file);
-          const det = new BarcodeDetector({ formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'itf'] });
+          const det = new BarcodeDetector({ formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code'] });
           const res = await det.detect(bmp);
           if (res && res.length && res[0].rawValue) {
             applyScanResult(res[0].rawValue);
@@ -1071,10 +890,7 @@
 
     async function closeScanner() {
       scanLocked = true;
-      if (nativeLoopId) {
-        cancelAnimationFrame(nativeLoopId);
-        nativeLoopId = null;
-      }
+      if (nativeLoopId) { cancelAnimationFrame(nativeLoopId); nativeLoopId = null; }
       nativeDetector = null;
       if (html5Qr) {
         try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {}
@@ -1114,7 +930,7 @@
       syncLivePreview();
     }
 
-    // ========= Zoom =========
+    // ========= Zoom (Canvas) =========
     function adjustZoom(delta) {
       zoomLevel = Math.min(3.5, Math.max(1, Number((zoomLevel + delta).toFixed(1))));
       applyZoom();
@@ -1149,7 +965,7 @@
       }
     }
 
-    // ========= Image & Auto Remove BG (Scan Tab) =========
+    // ========= Image & Auto Remove BG =========
     function handleImagePicked(e) {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1212,22 +1028,15 @@
       const imgData = ctx.getImageData(0, 0, w, h);
       const d = imgData.data;
       const tol = Number(document.getElementById('toleranceSlider').value);
-
-      const samplePts = [
-        [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
-        [Math.floor(w / 2), 0], [0, Math.floor(h / 2)], [w - 1, Math.floor(h / 2)]
-      ];
+      const samplePts = [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[Math.floor(w/2),0],[0,Math.floor(h/2)],[w-1,Math.floor(h/2)]];
       let br = 0, bg = 0, bb = 0;
-      samplePts.forEach(([x, y]) => {
-        const i = (y * w + x) * 4;
-        br += d[i]; bg += d[i + 1]; bb += d[i + 2];
-      });
+      samplePts.forEach(([x, y]) => { const i = (y * w + x) * 4; br += d[i]; bg += d[i+1]; bb += d[i+2]; });
       br /= samplePts.length; bg /= samplePts.length; bb /= samplePts.length;
 
       for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.sqrt((d[i] - br) ** 2 + (d[i + 1] - bg) ** 2 + (d[i + 2] - bb) ** 2);
-        if (dist < tol) d[i + 3] = 0;
-        else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
+        const dist = Math.sqrt((d[i]-br)**2 + (d[i+1]-bg)**2 + (d[i+2]-bb)**2);
+        if (dist < tol) d[i+3] = 0;
+        else if (dist < tol + 18) d[i+3] = Math.round(((dist - tol) / 18) * 255);
       }
       ctx.putImageData(imgData, 0, 0);
       document.getElementById('bgStatus').textContent = 'ตัดอัตโนมัติแล้ว';
@@ -1241,9 +1050,7 @@
       const y0 = Math.max(0, Math.min(h - 1, Math.floor(startY)));
       const ctx = canvas.getContext('2d');
       let imgData;
-      try {
-        imgData = ctx.getImageData(0, 0, w, h);
-      } catch (_) {
+      try { imgData = ctx.getImageData(0, 0, w, h); } catch (_) {
         if (statusEl) statusEl.textContent = 'รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ดูดสี';
         return;
       }
@@ -1252,7 +1059,7 @@
       if (d[idx0 + 3] === 0) return;
 
       const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2];
-      const colorDist = (i) => Math.sqrt((d[i] - tr) ** 2 + (d[i + 1] - tg) ** 2 + (d[i + 2] - tb) ** 2);
+      const colorDist = (i) => Math.sqrt((d[i]-tr)**2 + (d[i+1]-tg)**2 + (d[i+2]-tb)**2);
       const visited = new Uint8Array(w * h);
       const queue = new Int32Array(w * h);
       let head = 0, tail = 0;
@@ -1288,8 +1095,7 @@
       const w = canvas.width, h = canvas.height;
       const x0 = Math.max(0, Math.min(w - 1, Math.floor(startX)));
       const y0 = Math.max(0, Math.min(h - 1, Math.floor(startY)));
-      const ctx = canvas.getContext('2d');
-      const d = ctx.getImageData(0, 0, w, h).data;
+      const d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
       const idx0 = (y0 * w + x0) * 4;
       if (d[idx0 + 3] !== 0) {
         const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2];
@@ -1306,28 +1112,22 @@
       if (mode === 'pan') canvas.classList.add('canvas-pan');
       else if (mode === 'erase' || mode === 'restore') canvas.classList.add('canvas-brush');
       else canvas.classList.add('canvas-draw');
+      if (mode !== 'erase' && mode !== 'restore' && activeRingState?.canvas === canvas) hideBrushRing();
 
-      if (mode !== 'erase' && mode !== 'restore' && activeRingState?.canvas === canvas) {
-        hideBrushRing();
-      }
-
-      const modes = ['magic', 'erase', 'restore', 'pan'];
-      modes.forEach(m => {
+      ['magic', 'erase', 'restore', 'pan'].forEach(m => {
         const btn = document.getElementById(`brushBtn-${m}`);
         const activeCls = m === 'magic' ? 'bg-purple-600 text-white ring-2 ring-purple-300'
           : m === 'erase' ? 'bg-rose-600 text-white ring-2 ring-rose-300'
           : m === 'restore' ? 'bg-emerald-600 text-white ring-2 ring-emerald-300'
           : 'bg-amber-500 text-slate-950 ring-2 ring-amber-300';
-        const idleCls = 'bg-slate-800 text-slate-200 hover:bg-slate-700';
-        btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-bold ${m === mode ? activeCls : idleCls}`;
+        btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-bold ${m === mode ? activeCls : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`;
       });
     }
 
     function pushUndoSnapshot() {
       const canvas = document.getElementById('bgCanvas');
       if (!canvas.width || !canvas.height) return;
-      const ctx = canvas.getContext('2d');
-      undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      undoStack.push(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
       if (undoStack.length > MAX_UNDO) undoStack.shift();
       updateUndoUI();
     }
@@ -1335,8 +1135,7 @@
     function undoCanvas() {
       if (!undoStack.length) return;
       const canvas = document.getElementById('bgCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.putImageData(undoStack.pop(), 0, 0);
+      canvas.getContext('2d').putImageData(undoStack.pop(), 0, 0);
       updateUndoUI();
       syncLivePreview();
     }
@@ -1348,10 +1147,7 @@
 
     function getCanvasPoint(canvas, clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      return {
-        x: (clientX - rect.left) * (canvas.width / rect.width),
-        y: (clientY - rect.top) * (canvas.height / rect.height)
-      };
+      return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
     }
 
     function strokeBrushSegmentOn(canvas, origOffscreen, mode, size, fromPt, toPt) {
@@ -1360,27 +1156,16 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.lineWidth = size;
-
       if (mode === 'erase') {
         ctx.globalCompositeOperation = 'destination-out';
         ctx.strokeStyle = 'rgba(0,0,0,1)';
-        ctx.beginPath();
-        ctx.moveTo(fromPt.x, fromPt.y);
-        ctx.lineTo(toPt.x, toPt.y);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(fromPt.x, fromPt.y); ctx.lineTo(toPt.x, toPt.y); ctx.stroke();
       } else if (mode === 'restore' && origOffscreen) {
         const mask = document.createElement('canvas');
-        mask.width = canvas.width;
-        mask.height = canvas.height;
+        mask.width = canvas.width; mask.height = canvas.height;
         const mctx = mask.getContext('2d');
-        mctx.lineCap = 'round';
-        mctx.lineJoin = 'round';
-        mctx.lineWidth = size;
-        mctx.strokeStyle = '#fff';
-        mctx.beginPath();
-        mctx.moveTo(fromPt.x, fromPt.y);
-        mctx.lineTo(toPt.x, toPt.y);
-        mctx.stroke();
+        mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.lineWidth = size; mctx.strokeStyle = '#fff';
+        mctx.beginPath(); mctx.moveTo(fromPt.x, fromPt.y); mctx.lineTo(toPt.x, toPt.y); mctx.stroke();
         mctx.globalCompositeOperation = 'source-in';
         mctx.drawImage(origOffscreen, 0, 0);
         ctx.globalCompositeOperation = 'source-over';
@@ -1392,161 +1177,75 @@
     function setupCanvasEvents() {
       const canvas = document.getElementById('bgCanvas');
       const viewport = document.getElementById('canvasViewport');
-
-      canvas.addEventListener('pointerenter', (e) => {
-        if (!origImageObj) return;
-        if (brushMode === 'erase' || brushMode === 'restore') {
-          showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
-        }
-      });
-
-      canvas.addEventListener('pointerleave', () => {
-        if (!isDrawing) hideBrushRing();
-      });
-
+      canvas.addEventListener('pointerenter', (e) => { if (origImageObj && (brushMode === 'erase' || brushMode === 'restore')) showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY); });
+      canvas.addEventListener('pointerleave', () => { if (!isDrawing) hideBrushRing(); });
       canvas.addEventListener('pointerdown', (e) => {
         if (!origImageObj) return;
         e.preventDefault();
-
         if (brushMode === 'pan') {
-          hideBrushRing();
-          isPanning = true;
-          canvas.setPointerCapture(e.pointerId);
+          hideBrushRing(); isPanning = true; canvas.setPointerCapture(e.pointerId);
           panStart = { x: e.clientX, y: e.clientY, scrollLeft: viewport.scrollLeft, scrollTop: viewport.scrollTop };
           return;
         }
-
         const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
         pushUndoSnapshot();
-
-        if (brushMode === 'magic') {
-          magicEraseAt(pt.x, pt.y);
-          return;
-        }
-
+        if (brushMode === 'magic') { magicEraseAt(pt.x, pt.y); return; }
         if (brushMode === 'erase' || brushMode === 'restore') {
           showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
-          isDrawing = true;
-          canvas.setPointerCapture(e.pointerId);
-          lastPt = pt;
+          isDrawing = true; canvas.setPointerCapture(e.pointerId); lastPt = pt;
           strokeBrushSegmentOn(canvas, origOffscreenCanvas, brushMode, Number(document.getElementById('brushSizeSlider').value), pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
         }
       });
-
       canvas.addEventListener('pointermove', (e) => {
-        if (brushMode === 'erase' || brushMode === 'restore') {
-          showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
-        }
-        if (isPanning) {
-          e.preventDefault();
-          viewport.scrollLeft = panStart.scrollLeft - (e.clientX - panStart.x);
-          viewport.scrollTop = panStart.scrollTop - (e.clientY - panStart.y);
-          return;
-        }
+        if (brushMode === 'erase' || brushMode === 'restore') showBrushRing(canvas, 'brushSizeSlider', brushMode, e.clientX, e.clientY);
+        if (isPanning) { e.preventDefault(); viewport.scrollLeft = panStart.scrollLeft - (e.clientX - panStart.x); viewport.scrollTop = panStart.scrollTop - (e.clientY - panStart.y); return; }
         if (!isDrawing) return;
         e.preventDefault();
         const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
         strokeBrushSegmentOn(canvas, origOffscreenCanvas, brushMode, Number(document.getElementById('brushSizeSlider').value), lastPt, pt);
         lastPt = pt;
       });
-
-      const stopAll = (e) => {
-        if (isDrawing) syncLivePreview();
-        isDrawing = false;
-        isPanning = false;
-        lastPt = null;
-        if (e.pointerType !== 'mouse') hideBrushRing();
-        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-      };
-      canvas.addEventListener('pointerup', stopAll);
-      canvas.addEventListener('pointercancel', stopAll);
+      const stopAll = (e) => { if (isDrawing) syncLivePreview(); isDrawing = false; isPanning = false; lastPt = null; if (e.pointerType !== 'mouse') hideBrushRing(); try { canvas.releasePointerCapture(e.pointerId); } catch (_) {} };
+      canvas.addEventListener('pointerup', stopAll); canvas.addEventListener('pointercancel', stopAll);
     }
 
-    function toggleOriginalUse() {
-      useOriginalImage = !useOriginalImage;
-      document.getElementById('toggleUseOrigBtn').textContent = useOriginalImage ? 'ตัด BG' : 'ต้นฉบับ';
-      runRemoveBg(true);
-    }
+    function toggleOriginalUse() { useOriginalImage = !useOriginalImage; document.getElementById('toggleUseOrigBtn').textContent = useOriginalImage ? 'ตัด BG' : 'ต้นฉบับ'; runRemoveBg(true); }
+    function clearImage() { origImageObj = null; origOffscreenCanvas = null; undoStack = []; updateUndoUI(); hideBrushRing(); document.getElementById('previewBox').classList.add('hidden'); document.getElementById('bgStatus').textContent = ''; syncLivePreview(); }
 
-    function clearImage() {
-      origImageObj = null;
-      origOffscreenCanvas = null;
-      undoStack = [];
-      updateUndoUI();
-      hideBrushRing();
-      document.getElementById('previewBox').classList.add('hidden');
-      document.getElementById('bgStatus').textContent = '';
-      syncLivePreview();
-    }
-
-    // ========= Save Item =========
     async function saveItem() {
       const location_code = document.getElementById('locationInput').value.trim();
       const barcode = document.getElementById('barcodeInput').value.trim();
       const sku = document.getElementById('skuInput').value.trim();
       const name = document.getElementById('nameInput').value.trim();
-
-      if (!location_code || !barcode) {
-        alert('กรุณากรอกหรือสแกน LOCATION และ บาร์โค้ดสินค้า ให้ครบ');
-        return;
-      }
-
-      const btn = document.getElementById('saveBtn');
-      btn.disabled = true;
-      btn.textContent = '⏳ กำลังบันทึก...';
-
+      if (!location_code || !barcode) { alert('กรุณากรอกหรือสแกน LOCATION และ บาร์โค้ดสินค้า ให้ครบ'); return; }
+      const btn = document.getElementById('saveBtn'); btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...';
       try {
         let image_url = null;
         if (origImageObj) {
-          const canvas = document.getElementById('bgCanvas');
-          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          const blob = await new Promise(res => document.getElementById('bgCanvas').toBlob(res, 'image/png'));
           if (blob) {
             const fileName = `${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
-            const { error: upErr } = await db.storage
-              .from(IMAGE_BUCKET)
-              .upload(fileName, blob, { contentType: 'image/png', upsert: false });
-            if (upErr) {
-              alert('อัปโหลดรูปไม่สำเร็จ: ' + upErr.message);
-            } else {
-              const { data } = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName);
-              image_url = data.publicUrl;
-            }
+            const { error: upErr } = await db.storage.from(IMAGE_BUCKET).upload(fileName, blob, { contentType: 'image/png', upsert: false });
+            if (upErr) alert('อัปโหลดรูปไม่สำเร็จ: ' + upErr.message);
+            else image_url = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
           }
         }
-
-        const { error } = await db.from(ITEMS_TABLE).insert({
-          location_code, barcode, sku, name, image_url
-        });
+        const { error } = await db.from(ITEMS_TABLE).insert({ location_code, barcode, sku, name, image_url });
         if (error) throw error;
-
         alert('บันทึกข้อมูลเรียบร้อย!');
-        document.getElementById('barcodeInput').value = '';
-        document.getElementById('skuInput').value = '';
-        document.getElementById('nameInput').value = '';
+        document.getElementById('barcodeInput').value = ''; document.getElementById('skuInput').value = ''; document.getElementById('nameInput').value = '';
         document.getElementById('masterMatchBadge').classList.add('hidden');
-        clearImage();
-        loadItems();
-      } catch (err) {
-        alert('เกิดข้อผิดพลาดในการบันทึก: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '💾 บันทึกข้อมูลเข้าสู่ระบบ';
-      }
+        clearImage(); loadItems();
+      } catch (err) { alert('เกิดข้อผิดพลาดในการบันทึก: ' + err.message); }
+      finally { btn.disabled = false; btn.textContent = '💾 บันทึกข้อมูลเข้าสู่ระบบ'; }
     }
 
-    // ========= List, Preview Modal & Print =========
     async function loadItems() {
-      const { data, error } = await db
-        .from(ITEMS_TABLE)
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(200);
+      const { data, error } = await db.from(ITEMS_TABLE).select('*').order('created_at', { ascending: false }).limit(200);
       if (!error && data) {
-        allItems = data;
-        renderList();
+        allItems = data; renderList();
         if (previewItemId) {
-          const stillExists = allItems.some(x => String(x.id) === String(previewItemId));
-          if (stillExists) renderPreviewModalCard();
+          if (allItems.some(x => String(x.id) === String(previewItemId))) renderPreviewModalCard();
           else closePreviewModal();
         }
       }
@@ -1554,22 +1253,11 @@
 
     function renderList() {
       const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-      const filtered = allItems.filter(it =>
-        !q ||
-        (it.location_code || '').toLowerCase().includes(q) ||
-        (it.barcode || '').toLowerCase().includes(q) ||
-        (it.sku || '').toLowerCase().includes(q) ||
-        (it.name || '').toLowerCase().includes(q)
-      );
+      const filtered = allItems.filter(it => !q || (it.location_code||'').toLowerCase().includes(q) || (it.barcode||'').toLowerCase().includes(q) || (it.sku||'').toLowerCase().includes(q) || (it.name||'').toLowerCase().includes(q));
       document.getElementById('itemTotalTxt').textContent = `ทั้งหมด ${filtered.length} รายการ`;
       document.getElementById('selectedCount').textContent = selectedIds.size;
-
       const wrap = document.getElementById('itemsContainer');
-      if (!filtered.length) {
-        wrap.innerHTML = '<div class="col-span-full text-center text-slate-400 py-10">ยังไม่มีรายการข้อมูล</div>';
-        return;
-      }
-
+      if (!filtered.length) { wrap.innerHTML = '<div class="col-span-full text-center text-slate-400 py-10">ยังไม่มีรายการข้อมูล</div>'; return; }
       wrap.innerHTML = filtered.map(it => {
         const checked = selectedIds.has(it.id) ? 'checked' : '';
         return `
@@ -1595,27 +1283,17 @@
 
     function openPreviewModal(id) {
       previewItemId = id;
-      const defaultScale = window.innerWidth < 640 ? 0.42 : (window.innerWidth < 900 ? 0.72 : 0.95);
-      setPreviewScale(defaultScale);
+      setPreviewScale(window.innerWidth < 640 ? 0.42 : (window.innerWidth < 900 ? 0.72 : 0.95));
       renderPreviewModalCard();
-      const modal = document.getElementById('previewModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const modal = document.getElementById('previewModal'); modal.classList.remove('hidden'); modal.classList.add('flex');
     }
 
     function setPreviewScale(scale) {
       previewScale = scale;
       const frame = document.getElementById('previewLabelFrame');
-      frame.style.transform = `scale(${scale})`;
-      frame.style.width = `${Math.round(820 * scale)}px`;
-      frame.style.height = `${Math.round(460 * scale)}px`;
+      frame.style.transform = `scale(${scale})`; frame.style.width = `${Math.round(820 * scale)}px`; frame.style.height = `${Math.round(460 * scale)}px`;
       const card = frame.querySelector('.td-label-card');
-      if (card) {
-        card.style.width = '820px';
-        card.style.height = '460px';
-        card.style.transform = `scale(${scale})`;
-        card.style.transformOrigin = 'top left';
-      }
+      if (card) { card.style.width = '820px'; card.style.height = '460px'; card.style.transform = `scale(${scale})`; card.style.transformOrigin = 'top left'; }
     }
 
     function renderPreviewModalCard() {
@@ -1623,717 +1301,244 @@
       if (!it) return;
       document.getElementById('previewMetaSub').textContent = `LOC: ${it.location_code}  |  BC: ${it.barcode}`;
       const codeDisplay = it.sku || it.barcode || '-';
-
       document.getElementById('previewCardMount').innerHTML = `
         <div class="td-label-card" style="width:820px;height:460px;transform:scale(${previewScale});transform-origin:top left;">
-          <svg class="td-corner-tl" viewBox="0 0 80 80" fill="none">
-            <path d="M0 0 H80 L44 36 C28 36 16 48 16 64 L0 80 Z" fill="#047857"/>
-            <path d="M0 0 H54 L0 54 Z" fill="#10b981" opacity="0.55"/>
-          </svg>
-          <svg class="td-corner-br" viewBox="0 0 120 96" fill="none">
-            <path d="M120 0 L24 96 H120 Z" fill="#064e3b"/>
-            <path d="M120 18 L52 96 H120 Z" fill="#10b981"/>
-          </svg>
+          <svg class="td-corner-tl" viewBox="0 0 80 80" fill="none"><path d="M0 0 H80 L44 36 C28 36 16 48 16 64 L0 80 Z" fill="#047857"/><path d="M0 0 H54 L0 54 Z" fill="#10b981" opacity="0.55"/></svg>
+          <svg class="td-corner-br" viewBox="0 0 120 96" fill="none"><path d="M120 0 L24 96 H120 Z" fill="#064e3b"/><path d="M120 18 L52 96 H120 Z" fill="#10b981"/></svg>
           <div class="td-content">
             <div class="td-top-bar">
-              <div class="td-header">
-                <div class="flex items-center gap-2">
-                  <span class="td-brand-badge">TD</span>
-                  <div class="td-brand-sub">SUPPLY<br/>CHAIN</div>
-                </div>
-                <div class="td-divider-v"></div>
-                <div class="td-title">Product<br/>Guidelines</div>
-              </div>
-              <div class="td-loc-pill">
-                <svg class="w-6 h-6 flex-shrink-0 fill-current" viewBox="0 0 24 24">
-                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
-                </svg>
-                <span>Location : ${esc(it.location_code)}</span>
-              </div>
+              <div class="td-header"><div class="flex items-center gap-2"><span class="td-brand-badge">TD</span><div class="td-brand-sub">SUPPLY<br/>CHAIN</div></div><div class="td-divider-v"></div><div class="td-title">Product<br/>Guidelines</div></div>
+              <div class="td-loc-pill"><span>Location : ${esc(it.location_code)}</span></div>
               <div class="td-loc-barcode"><svg id="prev_bc_loc"></svg></div>
             </div>
-            <div class="td-img-box">
-              ${it.image_url ? `<img src="${it.image_url}" alt="${esc(it.name || '')}" />` : '<div class="text-slate-300 text-sm">No Image</div>'}
-            </div>
+            <div class="td-img-box">${it.image_url ? `<img src="${it.image_url}" alt="${esc(it.name || '')}" />` : '<div class="text-slate-300 text-sm">No Image</div>'}</div>
             <div class="td-rule"></div>
             <div class="td-bottom-bar">
-              <div class="td-meta-stack">
-                <div class="td-meta-row"><span>รหัสสินค้า : ${esc(codeDisplay)}</span></div>
-                <div class="td-meta-row"><span class="truncate">ชื่อสินค้า : ${esc(it.name || '-')}</span></div>
-              </div>
+              <div class="td-meta-stack"><div class="td-meta-row"><span>รหัสสินค้า : ${esc(codeDisplay)}</span></div><div class="td-meta-row"><span class="truncate">ชื่อสินค้า : ${esc(it.name || '-')}</span></div></div>
               <div class="td-prod-barcode"><svg id="prev_bc_prod"></svg></div>
             </div>
           </div>
-        </div>
-      `;
-
+        </div>`;
       requestAnimationFrame(() => {
         try { JsBarcode('#prev_bc_loc', it.location_code, { format: 'CODE128', width: 1.9, height: 48, displayValue: true, fontSize: 13, margin: 0 }); } catch (_) {}
         try { JsBarcode('#prev_bc_prod', it.barcode, { format: 'CODE128', width: 2.1, height: 54, displayValue: true, fontSize: 14, margin: 0 }); } catch (_) {}
       });
     }
 
-    function closePreviewModal() {
-      previewItemId = null;
-      const modal = document.getElementById('previewModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
+    function closePreviewModal() { previewItemId = null; const m = document.getElementById('previewModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function previewEditCurrent() { if (previewItemId) openEditModal(previewItemId); }
+    async function previewDeleteCurrent() { if (!previewItemId || !confirm('ต้องการลบรายการนี้ใช่ไหม?')) return; const id = previewItemId; await db.from(ITEMS_TABLE).delete().eq('id', id); selectedIds.delete(id); closePreviewModal(); loadItems(); }
+    function previewPrintCurrent() { if (previewItemId) printSingle(previewItemId); }
+    function toggleSelect(id, checked) { if (checked) selectedIds.add(id); else selectedIds.delete(id); document.getElementById('selectedCount').textContent = selectedIds.size; renderList(); }
+    function toggleSelectAll(checked) { if (checked) allItems.forEach(it => selectedIds.add(it.id)); else selectedIds.clear(); renderList(); }
 
-    function previewEditCurrent() {
-      if (!previewItemId) return;
-      openEditModal(previewItemId);
-    }
-
-    async function previewDeleteCurrent() {
-      if (!previewItemId) return;
-      const id = previewItemId;
-      if (!confirm('ต้องการลบรายการนี้ใช่ไหม?')) return;
-      await db.from(ITEMS_TABLE).delete().eq('id', id);
-      selectedIds.delete(id);
-      closePreviewModal();
-      loadItems();
-    }
-
-    function previewPrintCurrent() {
-      if (!previewItemId) return;
-      printSingle(previewItemId);
-    }
-
-    function toggleSelect(id, checked) {
-      if (checked) selectedIds.add(id); else selectedIds.delete(id);
-      document.getElementById('selectedCount').textContent = selectedIds.size;
-      renderList();
-    }
-
-    function toggleSelectAll(checked) {
-      if (checked) allItems.forEach(it => selectedIds.add(it.id));
-      else selectedIds.clear();
-      renderList();
-    }
-
-    // ========= Edit Modal + BG Studio + Fullscreen =========
+    // ========= Edit Modal =========
     function applyEditFullscreenState(full) {
       editFullscreen = full;
-      const modal = document.getElementById('editModal');
-      const metaFields = document.getElementById('editMetaFields');
-      const btn = document.getElementById('editFullscreenBtn');
-      modal.classList.toggle('edit-modal-fullscreen', full);
-      metaFields.classList.toggle('hidden', full);
-      btn.textContent = full ? '🗗 ย่อจอ' : '⛶ เต็มจอ';
+      document.getElementById('editModal').classList.toggle('edit-modal-fullscreen', full);
+      document.getElementById('editMetaFields').classList.toggle('hidden', full);
+      document.getElementById('editFullscreenBtn').textContent = full ? '🗗 ย่อจอ' : '⛶ เต็มจอ';
       refreshActiveBrushRing();
     }
-
-    function toggleEditFullscreen() {
-      applyEditFullscreenState(!editFullscreen);
-    }
+    function toggleEditFullscreen() { applyEditFullscreenState(!editFullscreen); }
 
     function openEditModal(id) {
       const it = allItems.find(x => String(x.id) === String(id));
       if (!it) return;
-      document.getElementById('editId').value = it.id;
-      document.getElementById('editOldImageUrl').value = it.image_url || '';
-      document.getElementById('editLocation').value = it.location_code || '';
-      document.getElementById('editBarcode').value = it.barcode || '';
-      document.getElementById('editSku').value = it.sku || '';
-      document.getElementById('editName').value = it.name || '';
+      document.getElementById('editId').value = it.id; document.getElementById('editOldImageUrl').value = it.image_url || '';
+      document.getElementById('editLocation').value = it.location_code || ''; document.getElementById('editBarcode').value = it.barcode || '';
+      document.getElementById('editSku').value = it.sku || ''; document.getElementById('editName').value = it.name || '';
       document.getElementById('editImageFile').value = '';
-      editImageDirty = false;
-      editCanvasTainted = false;
-      editUndoStack = [];
-      updateEditUndoUI();
-      applyEditFullscreenState(false);
-      setEditBrushMode('magic');
-
-      const modal = document.getElementById('editModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      if (it.image_url) loadExistingImageIntoEditCanvas();
-      else clearEditCanvas();
+      editImageDirty = false; editCanvasTainted = false; editUndoStack = []; updateEditUndoUI();
+      applyEditFullscreenState(false); setEditBrushMode('magic');
+      const m = document.getElementById('editModal'); m.classList.remove('hidden'); m.classList.add('flex');
+      if (it.image_url) loadExistingImageIntoEditCanvas(); else clearEditCanvas();
     }
 
     function clearEditCanvas() {
-      const canvas = document.getElementById('editCanvas');
-      const ctx = canvas.getContext('2d');
-      canvas.width = 300;
-      canvas.height = 180;
-      ctx.clearRect(0, 0, 300, 180);
-      editImageObj = null;
-      editOrigOffscreen = null;
-      document.getElementById('editBgStatus').textContent = 'ไม่มีรูปภาพ';
+      const c = document.getElementById('editCanvas'); c.width = 300; c.height = 180; c.getContext('2d').clearRect(0,0,300,180);
+      editImageObj = null; editOrigOffscreen = null; document.getElementById('editBgStatus').textContent = 'ไม่มีรูปภาพ';
     }
 
     function loadExistingImageIntoEditCanvas() {
       const url = document.getElementById('editOldImageUrl').value;
       if (!url) { clearEditCanvas(); return; }
-      const statusEl = document.getElementById('editBgStatus');
-      statusEl.textContent = 'กำลังโหลดรูปเดิม...';
-
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        drawImgToEditCanvas(img, false);
-        editCanvasTainted = false;
-        statusEl.textContent = 'พร้อมตัดพื้นหลังรูปเดิม';
-      };
+      const statusEl = document.getElementById('editBgStatus'); statusEl.textContent = 'กำลังโหลดรูปเดิม...';
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => { drawImgToEditCanvas(img, false); editCanvasTainted = false; statusEl.textContent = 'พร้อมตัดพื้นหลังรูปเดิม'; };
       img.onerror = () => {
-        const fallback = new Image();
-        fallback.onload = () => {
-          drawImgToEditCanvas(fallback, false);
-          editCanvasTainted = true;
-          statusEl.textContent = 'ดูรูปได้ (ติด CORS — อัปโหลดไฟล์ใหม่หากต้องการดูดสี)';
-        };
-        fallback.src = url;
+        const fb = new Image();
+        fb.onload = () => { drawImgToEditCanvas(fb, false); editCanvasTainted = true; statusEl.textContent = 'ดูรูปได้ (ติด CORS — อัปโหลดไฟล์ใหม่หากต้องการดูดสี)'; };
+        fb.src = url;
       };
       img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
     }
 
     function handleEditImagePicked(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          drawImgToEditCanvas(img, true);
-          editCanvasTainted = false;
-          runEditAutoRemoveBg();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      const file = e.target.files?.[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => { const img = new Image(); img.onload = () => { drawImgToEditCanvas(img, true); editCanvasTainted = false; runEditAutoRemoveBg(); }; img.src = ev.target.result; };
+      r.readAsDataURL(file);
     }
 
     function drawImgToEditCanvas(img, markDirty) {
-      editImageObj = img;
-      const canvas = document.getElementById('editCanvas');
-      const maxDim = 800;
+      editImageObj = img; const c = document.getElementById('editCanvas');
       let w = img.width, h = img.height;
-      if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-
-      editOrigOffscreen = document.createElement('canvas');
-      editOrigOffscreen.width = w;
-      editOrigOffscreen.height = h;
-      try {
-        editOrigOffscreen.getContext('2d').drawImage(canvas, 0, 0);
-      } catch (_) {}
-
-      editUndoStack = [];
-      updateEditUndoUI();
-      editImageDirty = markDirty;
+      if (w > 800 || h > 800) { const r = Math.min(800/w, 800/h); w = Math.round(w*r); h = Math.round(h*r); }
+      c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.clearRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
+      editOrigOffscreen = document.createElement('canvas'); editOrigOffscreen.width = w; editOrigOffscreen.height = h;
+      try { editOrigOffscreen.getContext('2d').drawImage(c,0,0); } catch (_) {}
+      editUndoStack = []; updateEditUndoUI(); editImageDirty = markDirty;
     }
 
     function runEditAutoRemoveBg() {
       if (!editImageObj || editCanvasTainted) return;
       pushEditUndoSnapshot();
-      const canvas = document.getElementById('editCanvas');
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.drawImage(editImageObj, 0, 0, w, h);
-
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      const tol = Number(document.getElementById('editAutoTol').value);
-      const samplePts = [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[Math.floor(w/2),0],[0,Math.floor(h/2)],[w-1,Math.floor(h/2)]];
-      let br = 0, bg = 0, bb = 0;
-      samplePts.forEach(([x, y]) => { const i = (y * w + x) * 4; br += d[i]; bg += d[i+1]; bb += d[i+2]; });
-      br /= samplePts.length; bg /= samplePts.length; bb /= samplePts.length;
-
-      for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.sqrt((d[i]-br)**2 + (d[i+1]-bg)**2 + (d[i+2]-bb)**2);
-        if (dist < tol) d[i+3] = 0;
-        else if (dist < tol + 18) d[i+3] = Math.round(((dist - tol) / 18) * 255);
-      }
-      ctx.putImageData(imgData, 0, 0);
-      editImageDirty = true;
-      document.getElementById('editBgStatus').textContent = 'ตัดขอบอัตโนมัติแล้ว (พร้อมบันทึก)';
+      const c = document.getElementById('editCanvas'); const ctx = c.getContext('2d'); const w = c.width, h = c.height;
+      ctx.clearRect(0,0,w,h); ctx.drawImage(editImageObj,0,0,w,h);
+      const imgData = ctx.getImageData(0,0,w,h); const d = imgData.data; const tol = Number(document.getElementById('editAutoTol').value);
+      const pts = [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[Math.floor(w/2),0],[0,Math.floor(h/2)],[w-1,Math.floor(h/2)]];
+      let br=0,bg=0,bb=0; pts.forEach(([x,y])=>{const i=(y*w+x)*4;br+=d[i];bg+=d[i+1];bb+=d[i+2];}); br/=pts.length;bg/=pts.length;bb/=pts.length;
+      for (let i=0;i<d.length;i+=4){ const dist=Math.sqrt((d[i]-br)**2+(d[i+1]-bg)**2+(d[i+2]-bb)**2); if(dist<tol)d[i+3]=0; else if(dist<tol+18)d[i+3]=Math.round(((dist-tol)/18)*255); }
+      ctx.putImageData(imgData,0,0); editImageDirty = true; document.getElementById('editBgStatus').textContent = 'ตัดขอบอัตโนมัติแล้ว (พร้อมบันทึก)';
     }
 
     function setEditBrushMode(mode) {
-      editBrushMode = mode;
-      const canvas = document.getElementById('editCanvas');
-      canvas.classList.remove('canvas-draw', 'canvas-brush');
-      if (mode === 'erase' || mode === 'restore') canvas.classList.add('canvas-brush');
-      else canvas.classList.add('canvas-draw');
-
-      if (mode !== 'erase' && mode !== 'restore' && activeRingState?.canvas === canvas) {
-        hideBrushRing();
-      }
-
-      ['magic', 'erase', 'restore'].forEach(m => {
-        const btn = document.getElementById(`editBrush-${m}`);
-        const activeCls = m === 'magic' ? 'bg-purple-600 text-white ring-2 ring-purple-300'
-          : m === 'erase' ? 'bg-rose-600 text-white ring-2 ring-rose-300'
-          : 'bg-emerald-600 text-white ring-2 ring-emerald-300';
-        btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${m === mode ? activeCls : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`;
+      editBrushMode = mode; const c = document.getElementById('editCanvas');
+      c.classList.remove('canvas-draw','canvas-brush'); c.classList.add(mode==='erase'||mode==='restore'?'canvas-brush':'canvas-draw');
+      if (mode!=='erase'&&mode!=='restore'&&activeRingState?.canvas===c) hideBrushRing();
+      ['magic','erase','restore'].forEach(m=>{
+        const btn=document.getElementById(`editBrush-${m}`);
+        const act=m==='magic'?'bg-purple-600 text-white ring-2 ring-purple-300':m==='erase'?'bg-rose-600 text-white ring-2 ring-rose-300':'bg-emerald-600 text-white ring-2 ring-emerald-300';
+        btn.className=`px-2.5 py-1 rounded-lg text-xs font-bold ${m===mode?act:'bg-slate-800 text-slate-200 hover:bg-slate-700'}`;
       });
     }
 
-    function pushEditUndoSnapshot() {
-      const canvas = document.getElementById('editCanvas');
-      if (!canvas.width || !canvas.height) return;
-      try {
-        editUndoStack.push(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
-        if (editUndoStack.length > MAX_UNDO) editUndoStack.shift();
-        updateEditUndoUI();
-      } catch (_) {}
-    }
-
-    function undoEditCanvas() {
-      if (!editUndoStack.length) return;
-      const canvas = document.getElementById('editCanvas');
-      canvas.getContext('2d').putImageData(editUndoStack.pop(), 0, 0);
-      updateEditUndoUI();
-    }
-
-    function updateEditUndoUI() {
-      document.getElementById('editUndoCount').textContent = editUndoStack.length;
-      document.getElementById('editUndoBtn').disabled = editUndoStack.length === 0;
-    }
+    function pushEditUndoSnapshot() { const c = document.getElementById('editCanvas'); if(!c.width||!c.height) return; try{ editUndoStack.push(c.getContext('2d').getImageData(0,0,c.width,c.height)); if(editUndoStack.length>MAX_UNDO) editUndoStack.shift(); updateEditUndoUI(); }catch(_){} }
+    function undoEditCanvas() { if(!editUndoStack.length) return; const c=document.getElementById('editCanvas'); c.getContext('2d').putImageData(editUndoStack.pop(),0,0); updateEditUndoUI(); }
+    function updateEditUndoUI() { document.getElementById('editUndoCount').textContent=editUndoStack.length; document.getElementById('editUndoBtn').disabled=editUndoStack.length===0; }
 
     function setupEditCanvasEvents() {
-      const canvas = document.getElementById('editCanvas');
-
-      canvas.addEventListener('pointerenter', (e) => {
-        if (!editImageObj) return;
-        if (editBrushMode === 'erase' || editBrushMode === 'restore') {
-          showBrushRing(canvas, 'editBrushSize', editBrushMode, e.clientX, e.clientY);
-        }
+      const c = document.getElementById('editCanvas');
+      c.addEventListener('pointerenter', (e)=>{ if(editImageObj&&(editBrushMode==='erase'||editBrushMode==='restore')) showBrushRing(c,'editBrushSize',editBrushMode,e.clientX,e.clientY); });
+      c.addEventListener('pointerleave', ()=>{ if(!editDrawing) hideBrushRing(); });
+      c.addEventListener('pointerdown', (e)=>{
+        if(!editImageObj) return; e.preventDefault(); const pt=getCanvasPoint(c,e.clientX,e.clientY);
+        if(editBrushMode==='magic'){ hideBrushRing(); if(editCanvasTainted){ document.getElementById('editBgStatus').textContent='รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ดูดสี'; return; } pushEditUndoSnapshot(); magicEraseOnCanvas(c,pt.x,pt.y,Number(document.getElementById('editMagicTol').value),document.getElementById('editBgStatus'),()=>{editImageDirty=true;}); return; }
+        showBrushRing(c,'editBrushSize',editBrushMode,e.clientX,e.clientY); pushEditUndoSnapshot(); editDrawing=true; c.setPointerCapture(e.pointerId); editLastPt=pt;
+        strokeBrushSegmentOn(c,editOrigOffscreen,editBrushMode,Number(document.getElementById('editBrushSize').value),pt,{x:pt.x+0.01,y:pt.y+0.01}); editImageDirty=true;
       });
-
-      canvas.addEventListener('pointerleave', () => {
-        if (!editDrawing) hideBrushRing();
-      });
-
-      canvas.addEventListener('pointerdown', (e) => {
-        if (!editImageObj) return;
-        e.preventDefault();
-        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
-        if (editBrushMode === 'magic') {
-          hideBrushRing();
-          if (editCanvasTainted) {
-            document.getElementById('editBgStatus').textContent = 'รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ดูดสี';
-            return;
-          }
-          pushEditUndoSnapshot();
-          magicEraseOnCanvas(canvas, pt.x, pt.y, Number(document.getElementById('editMagicTol').value), document.getElementById('editBgStatus'), () => { editImageDirty = true; });
-          return;
-        }
-        showBrushRing(canvas, 'editBrushSize', editBrushMode, e.clientX, e.clientY);
-        pushEditUndoSnapshot();
-        editDrawing = true;
-        canvas.setPointerCapture(e.pointerId);
-        editLastPt = pt;
-        strokeBrushSegmentOn(canvas, editOrigOffscreen, editBrushMode, Number(document.getElementById('editBrushSize').value), pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
-        editImageDirty = true;
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (editBrushMode === 'erase' || editBrushMode === 'restore') {
-          showBrushRing(canvas, 'editBrushSize', editBrushMode, e.clientX, e.clientY);
-        }
-        if (!editDrawing) return;
-        e.preventDefault();
-        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
-        strokeBrushSegmentOn(canvas, editOrigOffscreen, editBrushMode, Number(document.getElementById('editBrushSize').value), editLastPt, pt);
-        editLastPt = pt;
-      });
-
-      const stopEdit = (e) => {
-        editDrawing = false;
-        editLastPt = null;
-        if (e.pointerType !== 'mouse') hideBrushRing();
-        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-      };
-      canvas.addEventListener('pointerup', stopEdit);
-      canvas.addEventListener('pointercancel', stopEdit);
+      c.addEventListener('pointermove', (e)=>{ if(editBrushMode==='erase'||editBrushMode==='restore') showBrushRing(c,'editBrushSize',editBrushMode,e.clientX,e.clientY); if(!editDrawing) return; e.preventDefault(); const pt=getCanvasPoint(c,e.clientX,e.clientY); strokeBrushSegmentOn(c,editOrigOffscreen,editBrushMode,Number(document.getElementById('editBrushSize').value),editLastPt,pt); editLastPt=pt; });
+      const stop=(e)=>{ editDrawing=false; editLastPt=null; if(e.pointerType!=='mouse') hideBrushRing(); try{c.releasePointerCapture(e.pointerId);}catch(_){} };
+      c.addEventListener('pointerup',stop); c.addEventListener('pointercancel',stop);
     }
 
     function moveEditToScanStudio() {
-      const loc = document.getElementById('editLocation').value.trim();
-      const bc = document.getElementById('editBarcode').value.trim();
-      const sku = document.getElementById('editSku').value.trim();
-      const name = document.getElementById('editName').value.trim();
-      const canvas = document.getElementById('editCanvas');
-
-      document.getElementById('locationInput').value = loc;
-      document.getElementById('barcodeInput').value = bc;
-      document.getElementById('skuInput').value = sku;
-      document.getElementById('nameInput').value = name;
-
-      if (editImageObj && !editCanvasTainted) {
-        const dataUrl = canvas.toDataURL('image/png');
-        const img = new Image();
-        img.onload = () => {
-          origImageObj = img;
-          useOriginalImage = true;
-          undoStack = [];
-          updateUndoUI();
-          document.getElementById('toggleUseOrigBtn').textContent = 'ตัด BG';
-          document.getElementById('origPreview').src = dataUrl;
-          document.getElementById('previewBox').classList.remove('hidden');
-          const bgCanvas = document.getElementById('bgCanvas');
-          bgCanvas.width = canvas.width;
-          bgCanvas.height = canvas.height;
-          bgCanvas.getContext('2d').drawImage(canvas, 0, 0);
-          origOffscreenCanvas = document.createElement('canvas');
-          origOffscreenCanvas.width = canvas.width;
-          origOffscreenCanvas.height = canvas.height;
-          origOffscreenCanvas.getContext('2d').drawImage(canvas, 0, 0);
-          document.getElementById('bgStatus').textContent = 'รับรูปจากหน้าแก้ไขแล้ว';
-          setBrushMode('magic');
-          syncLivePreview();
+      document.getElementById('locationInput').value=document.getElementById('editLocation').value.trim();
+      document.getElementById('barcodeInput').value=document.getElementById('editBarcode').value.trim();
+      document.getElementById('skuInput').value=document.getElementById('editSku').value.trim();
+      document.getElementById('nameInput').value=document.getElementById('editName').value.trim();
+      const canvas=document.getElementById('editCanvas');
+      if(editImageObj&&!editCanvasTainted){
+        const dataUrl=canvas.toDataURL('image/png'); const img=new Image();
+        img.onload=()=>{
+          origImageObj=img; useOriginalImage=true; undoStack=[]; updateUndoUI();
+          document.getElementById('origPreview').src=dataUrl; document.getElementById('previewBox').classList.remove('hidden');
+          const bg=document.getElementById('bgCanvas'); bg.width=canvas.width; bg.height=canvas.height; bg.getContext('2d').drawImage(canvas,0,0);
+          origOffscreenCanvas=document.createElement('canvas'); origOffscreenCanvas.width=canvas.width; origOffscreenCanvas.height=canvas.height; origOffscreenCanvas.getContext('2d').drawImage(canvas,0,0);
+          document.getElementById('bgStatus').textContent='รับรูปจากหน้าแก้ไขแล้ว'; setBrushMode('magic'); syncLivePreview();
         };
-        img.src = dataUrl;
+        img.src=dataUrl;
       }
-      closeEditModal();
-      closePreviewModal();
-      switchTab('scan');
+      closeEditModal(); closePreviewModal(); switchTab('scan');
     }
 
-    function closeEditModal() {
-      hideBrushRing();
-      applyEditFullscreenState(false);
-      const modal = document.getElementById('editModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
+    function closeEditModal() { hideBrushRing(); applyEditFullscreenState(false); const m=document.getElementById('editModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
     async function updateItem() {
-      const id = document.getElementById('editId').value;
-      const location_code = document.getElementById('editLocation').value.trim();
-      const barcode = document.getElementById('editBarcode').value.trim();
-      const sku = document.getElementById('editSku').value.trim();
-      const name = document.getElementById('editName').value.trim();
-      let image_url = document.getElementById('editOldImageUrl').value || null;
-
-      if (!location_code || !barcode) {
-        alert('กรุณากรอก Location และบาร์โค้ดสินค้าให้ครบ');
-        return;
-      }
-
-      const btn = document.getElementById('saveEditBtn');
-      btn.disabled = true;
-      btn.textContent = 'กำลังบันทึก...';
-
-      try {
-        if (editImageDirty && editImageObj && !editCanvasTainted) {
-          const canvas = document.getElementById('editCanvas');
-          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-          if (blob) {
-            const fileName = `edit_${id}_${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
-            const { error: upErr } = await db.storage
-              .from(IMAGE_BUCKET)
-              .upload(fileName, blob, { contentType: 'image/png', upsert: false });
-            if (upErr) throw upErr;
-            image_url = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
+      const id=document.getElementById('editId').value, location_code=document.getElementById('editLocation').value.trim(), barcode=document.getElementById('editBarcode').value.trim(), sku=document.getElementById('editSku').value.trim(), name=document.getElementById('editName').value.trim();
+      let image_url=document.getElementById('editOldImageUrl').value||null;
+      if(!location_code||!barcode){ alert('กรุณากรอก Location และบาร์โค้ดสินค้าให้ครบ'); return; }
+      const btn=document.getElementById('saveEditBtn'); btn.disabled=true; btn.textContent='กำลังบันทึก...';
+      try{
+        if(editImageDirty&&editImageObj&&!editCanvasTainted){
+          const blob=await new Promise(res=>document.getElementById('editCanvas').toBlob(res,'image/png'));
+          if(blob){
+            const fileName=`edit_${id}_${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g,'')}.png`;
+            const {error:upErr}=await db.storage.from(IMAGE_BUCKET).upload(fileName,blob,{contentType:'image/png',upsert:false});
+            if(upErr) throw upErr;
+            image_url=db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
           }
         }
-
-        const { error } = await db
-          .from(ITEMS_TABLE)
-          .update({ location_code, barcode, sku, name, image_url })
-          .eq('id', id);
-        if (error) throw error;
-
-        closeEditModal();
-        await loadItems();
-        alert('อัปเดตข้อมูลและรูปภาพเรียบร้อย!');
-      } catch (err) {
-        alert('แก้ไขไม่สำเร็จ: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'บันทึกการแก้ไข';
-      }
+        const {error}=await db.from(ITEMS_TABLE).update({location_code,barcode,sku,name,image_url}).eq('id',id);
+        if(error) throw error;
+        closeEditModal(); await loadItems(); alert('อัปเดตข้อมูลและรูปภาพเรียบร้อย!');
+      }catch(err){ alert('แก้ไขไม่สำเร็จ: '+err.message); }
+      finally{ btn.disabled=false; btn.textContent='บันทึกการแก้ไข'; }
     }
 
-    async function deleteItem(id) {
-      if (!confirm('ต้องการลบรายการนี้ใช่ไหม?')) return;
-      await db.from(ITEMS_TABLE).delete().eq('id', id);
-      selectedIds.delete(id);
-      loadItems();
-    }
+    async function deleteItem(id){ if(!confirm('ต้องการลบรายการนี้ใช่ไหม?')) return; await db.from(ITEMS_TABLE).delete().eq('id',id); selectedIds.delete(id); loadItems(); }
+    function printSingle(id){ const it=allItems.find(x=>String(x.id)===String(id)); if(it) doPrint([it]); }
+    function printSelected(){ const items=allItems.filter(x=>selectedIds.has(x.id)); if(!items.length){ alert('กรุณาติ๊กเลือกรายการที่ต้องการปริ้นก่อน'); return; } doPrint(items); }
 
-    function printSingle(id) {
-      const item = allItems.find(x => String(x.id) === String(id));
-      if (item) doPrint([item]);
-    }
-
-    function printSelected() {
-      const items = allItems.filter(x => selectedIds.has(x.id));
-      if (!items.length) { alert('กรุณาติ๊กเลือกรายการที่ต้องการปริ้นก่อน'); return; }
-      doPrint(items);
-    }
-
-    function doPrint(items) {
-      const perPage = Number(document.getElementById('printLayout').value);
-      const area = document.getElementById('printArea');
-      let html = '';
-
-      for (let i = 0; i < items.length; i += perPage) {
-        const chunk = items.slice(i, i + perPage);
-        const sheetCls = perPage === 4
-          ? 'cols-2 four-up'
-          : (perPage === 2 ? 'cols-1 two-up' : 'cols-1 single-page');
-
-        html += `<div class="td-sheet ${sheetCls} ${i + perPage < items.length ? 'page-break' : ''}">`;
-        chunk.forEach((it, idx) => {
-          const idLoc = `bc_loc_${i}_${idx}`;
-          const idProd = `bc_prod_${i}_${idx}`;
-          const codeDisplay = it.sku || it.barcode || '-';
-
-          html += `
+    function doPrint(items){
+      const perPage=Number(document.getElementById('printLayout').value); const area=document.getElementById('printArea'); let html='';
+      for(let i=0;i<items.length;i+=perPage){
+        const chunk=items.slice(i,i+perPage); const sheetCls=perPage===4?'cols-2 four-up':(perPage===2?'cols-1 two-up':'cols-1 single-page');
+        html+=`<div class="td-sheet ${sheetCls} ${i+perPage<items.length?'page-break':''}">`;
+        chunk.forEach((it,idx)=>{
+          const idLoc=`bc_loc_${i}_${idx}`, idProd=`bc_prod_${i}_${idx}`, codeDisplay=it.sku||it.barcode||'-';
+          html+=`
             <div class="td-label-card">
-              <svg class="td-corner-tl" viewBox="0 0 80 80" fill="none">
-                <path d="M0 0 H80 L44 36 C28 36 16 48 16 64 L0 80 Z" fill="#047857"/>
-                <path d="M0 0 H54 L0 54 Z" fill="#10b981" opacity="0.55"/>
-              </svg>
-              <svg class="td-corner-br" viewBox="0 0 120 96" fill="none">
-                <path d="M120 0 L24 96 H120 Z" fill="#064e3b"/>
-                <path d="M120 18 L52 96 H120 Z" fill="#10b981"/>
-              </svg>
-
+              <svg class="td-corner-tl" viewBox="0 0 80 80" fill="none"><path d="M0 0 H80 L44 36 C28 36 16 48 16 64 L0 80 Z" fill="#047857"/><path d="M0 0 H54 L0 54 Z" fill="#10b981" opacity="0.55"/></svg>
+              <svg class="td-corner-br" viewBox="0 0 120 96" fill="none"><path d="M120 0 L24 96 H120 Z" fill="#064e3b"/><path d="M120 18 L52 96 H120 Z" fill="#10b981"/></svg>
               <div class="td-content">
                 <div class="td-top-bar">
-                  <div class="td-header">
-                    <div class="flex items-center gap-2">
-                      <span class="td-brand-badge">TD</span>
-                      <div class="td-brand-sub">SUPPLY<br/>CHAIN</div>
-                    </div>
-                    <div class="td-divider-v"></div>
-                    <div class="td-title">Product<br/>Guidelines</div>
-                  </div>
-
-                  <div class="td-loc-pill">
-                    <svg class="w-6 h-6 flex-shrink-0 fill-current" viewBox="0 0 24 24">
-                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
-                    </svg>
-                    <span>Location : ${esc(it.location_code)}</span>
-                  </div>
-
-                  <div class="td-loc-barcode">
-                    <svg id="${idLoc}"></svg>
-                  </div>
+                  <div class="td-header"><div class="flex items-center gap-2"><span class="td-brand-badge">TD</span><div class="td-brand-sub">SUPPLY<br/>CHAIN</div></div><div class="td-divider-v"></div><div class="td-title">Product<br/>Guidelines</div></div>
+                  <div class="td-loc-pill"><span>Location : ${esc(it.location_code)}</span></div>
+                  <div class="td-loc-barcode"><svg id="${idLoc}"></svg></div>
                 </div>
-
-                <div class="td-img-box">
-                  ${it.image_url ? `<img src="${it.image_url}" alt="${esc(it.name || '')}" />` : '<div class="text-slate-300 text-sm">No Image</div>'}
-                </div>
-
+                <div class="td-img-box">${it.image_url?`<img src="${it.image_url}" alt="${esc(it.name||'')}" />`:'<div class="text-slate-300 text-sm">No Image</div>'}</div>
                 <div class="td-rule"></div>
-
                 <div class="td-bottom-bar">
-                  <div class="td-meta-stack">
-                    <div class="td-meta-row">
-                      <svg class="w-6 h-6 flex-shrink-0 fill-current" viewBox="0 0 24 24">
-                        <path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18-.21 0-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18.21 0 .41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85l5.96-3.35L12 4.15z"/>
-                      </svg>
-                      <span>รหัสสินค้า : ${esc(codeDisplay)}</span>
-                    </div>
-                    <div class="td-meta-row">
-                      <svg class="w-6 h-6 flex-shrink-0 fill-current" viewBox="0 0 24 24">
-                        <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/>
-                      </svg>
-                      <span class="truncate">ชื่อสินค้า : ${esc(it.name || '-')}</span>
-                    </div>
-                  </div>
-
-                  <div class="td-prod-barcode">
-                    <svg id="${idProd}"></svg>
-                  </div>
+                  <div class="td-meta-stack"><div class="td-meta-row"><span>รหัสสินค้า : ${esc(codeDisplay)}</span></div><div class="td-meta-row"><span class="truncate">ชื่อสินค้า : ${esc(it.name||'-')}</span></div></div>
+                  <div class="td-prod-barcode"><svg id="${idProd}"></svg></div>
                 </div>
               </div>
             </div>`;
         });
-        html += '</div>';
+        html+='</div>';
       }
-
-      area.innerHTML = html;
-
-      const imgs = Array.from(area.querySelectorAll('img'));
-      const waitImgs = imgs.map(img => img.complete
-        ? Promise.resolve()
-        : new Promise(res => { img.onload = res; img.onerror = res; })
-      );
-
-      for (let i = 0; i < items.length; i += perPage) {
-        const chunk = items.slice(i, i + perPage);
-        chunk.forEach((it, idx) => {
-          const locWidth = perPage === 1 ? 2.4 : (perPage === 2 ? 1.75 : 1.35);
-          const locHeight = perPage === 1 ? 66 : (perPage === 2 ? 42 : 34);
-          const prodWidth = perPage === 1 ? 2.7 : (perPage === 2 ? 1.9 : 1.45);
-          const prodHeight = perPage === 1 ? 76 : (perPage === 2 ? 48 : 38);
-
-          try {
-            JsBarcode(`#bc_loc_${i}_${idx}`, it.location_code, {
-              format: 'CODE128',
-              width: locWidth,
-              height: locHeight,
-              displayValue: true,
-              fontSize: perPage === 1 ? 16 : 13,
-              fontOptions: 'bold',
-              textMargin: 2,
-              margin: 0
-            });
-          } catch (e) {}
-          try {
-            JsBarcode(`#bc_prod_${i}_${idx}`, it.barcode, {
-              format: 'CODE128',
-              width: prodWidth,
-              height: prodHeight,
-              displayValue: true,
-              fontSize: perPage === 1 ? 17 : 13,
-              fontOptions: 'bold',
-              textMargin: 2,
-              margin: 0
-            });
-          } catch (e) {}
+      area.innerHTML=html;
+      const imgs=Array.from(area.querySelectorAll('img'));
+      const waitImgs=imgs.map(img=>img.complete?Promise.resolve():new Promise(res=>{img.onload=res;img.onerror=res;}));
+      for(let i=0;i<items.length;i+=perPage){
+        items.slice(i,i+perPage).forEach((it,idx)=>{
+          try{JsBarcode(`#bc_loc_${i}_${idx}`,it.location_code,{format:'CODE128',width:perPage===1?2.4:(perPage===2?1.75:1.35),height:perPage===1?66:(perPage===2?42:34),displayValue:true,fontSize:perPage===1?16:13,fontOptions:'bold',textMargin:2,margin:0});}catch(_){}
+          try{JsBarcode(`#bc_prod_${i}_${idx}`,it.barcode,{format:'CODE128',width:perPage===1?2.7:(perPage===2?1.9:1.45),height:perPage===1?76:(perPage===2?48:38),displayValue:true,fontSize:perPage===1?17:13,fontOptions:'bold',textMargin:2,margin:0});}catch(_){}
         });
       }
-
-      Promise.all(waitImgs).then(() => setTimeout(() => window.print(), 250));
+      Promise.all(waitImgs).then(()=>setTimeout(()=>window.print(),250));
     }
 
-    // ========= Master =========
-    async function loadMasters() {
-      const { data, error } = await db.from(MASTER_TABLE).select('*').order('barcode', { ascending: true }).limit(1000);
-      if (!error && data) {
-        allMasters = data;
-        document.getElementById('masterCount').textContent = data.length;
-        renderMasterTable();
-      }
+    async function loadMasters(){const{data,error}=await db.from(MASTER_TABLE).select('*').order('barcode',{ascending:true}).limit(1000);if(!error&&data){allMasters=data;document.getElementById('masterCount').textContent=data.length;renderMasterTable();}}
+    function renderMasterTable(){const q=(document.getElementById('masterSearch')?.value||'').toLowerCase().trim();const rows=allMasters.filter(m=>!q||(m.barcode||'').toLowerCase().includes(q)||(m.sku||'').toLowerCase().includes(q)||(m.name||'').toLowerCase().includes(q));document.getElementById('masterTableBody').innerHTML=rows.map(m=>`<tr><td class="px-3 py-1.5 font-mono text-xs">${esc(m.barcode)}</td><td class="px-3 py-1.5 font-mono text-xs">${esc(m.sku||'-')}</td><td class="px-3 py-1.5 text-xs">${esc(m.name)}</td><td class="px-3 py-1.5 text-right"><button onclick="deleteMaster('${esc(m.barcode)}')" class="text-rose-600 text-xs font-semibold">ลบ</button></td></tr>`).join('');}
+    async function saveMaster(){const barcode=document.getElementById('mBarcode').value.trim(),sku=document.getElementById('mSku').value.trim(),name=document.getElementById('mName').value.trim();if(!barcode||!name){alert('กรุณากรอกบาร์โค้ดและชื่อสินค้า');return;}const{error}=await db.from(MASTER_TABLE).upsert({barcode,sku,name},{onConflict:'barcode'});if(error){alert('บันทึก Master ไม่สำเร็จ: '+error.message);return;}document.getElementById('mBarcode').value='';document.getElementById('mSku').value='';document.getElementById('mName').value='';loadMasters();}
+    async function deleteMaster(barcode){if(!confirm(`ลบ Master บาร์โค้ด ${barcode}?`)) return;await db.from(MASTER_TABLE).delete().eq('barcode',barcode);loadMasters();}
+    function downloadMasterTemplate(){const ws=XLSX.utils.aoa_to_sheet([['barcode','sku','name'],['8850000000011','SKU-001','ตัวอย่างสินค้า 1'],['8850000000028','SKU-002','ตัวอย่างสินค้า 2']]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Master');XLSX.writeFile(wb,'master_template.xlsx');}
+    async function importMasterExcel(e){
+      const file=e.target.files?.[0],statusEl=document.getElementById('xlsxStatus');if(!file) return;
+      statusEl.className='text-xs text-slate-600 font-semibold';statusEl.textContent='กำลังอ่านไฟล์ Excel...';
+      try{
+        const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const rowsRaw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+        const dedupMap=new Map();let skippedDup=0;
+        rowsRaw.forEach((cols,idx)=>{const c0=String(cols[0]??'').trim(),c1=String(cols[1]??'').trim(),c2=String(cols[2]??'').trim();if(!c0&&!c1&&!c2)return;if(idx===0&&(c0.toLowerCase().includes('barcode')||c0.includes('บาร์โค้ด')))return;const barcode=c0;if(!barcode)return;const sku=cols.length>=3?c1:'',name=cols.length>=3?c2:c1;if(!name)return;if(dedupMap.has(barcode))skippedDup++;dedupMap.set(barcode,{barcode,sku,name});});
+        const rows=Array.from(dedupMap.values());if(!rows.length){statusEl.className='text-xs text-rose-600 font-semibold';statusEl.textContent='ไม่พบแถวที่ใช้งานได้';return;}
+        for(let i=0;i<rows.length;i+=500){const{error}=await db.from(MASTER_TABLE).upsert(rows.slice(i,i+500),{onConflict:'barcode'});if(error)throw error;}
+        statusEl.className='text-xs text-emerald-700 font-semibold';statusEl.textContent=`นำเข้าสำเร็จ ${rows.length.toLocaleString()} รายการ${skippedDup?` (ตัดบาร์โค้ดซ้ำในไฟล์ ${skippedDup} แถว)`:''}`;await loadMasters();
+      }catch(err){statusEl.className='text-xs text-rose-600 font-semibold';statusEl.textContent='Error: '+(err.message||err);}finally{e.target.value='';}
     }
-
-    function renderMasterTable() {
-      const q = (document.getElementById('masterSearch')?.value || '').toLowerCase().trim();
-      const rows = allMasters.filter(m =>
-        !q ||
-        (m.barcode || '').toLowerCase().includes(q) ||
-        (m.sku || '').toLowerCase().includes(q) ||
-        (m.name || '').toLowerCase().includes(q)
-      );
-      document.getElementById('masterTableBody').innerHTML = rows.map(m => `
-        <tr>
-          <td class="px-3 py-1.5 font-mono text-xs">${esc(m.barcode)}</td>
-          <td class="px-3 py-1.5 font-mono text-xs">${esc(m.sku || '-')}</td>
-          <td class="px-3 py-1.5 text-xs">${esc(m.name)}</td>
-          <td class="px-3 py-1.5 text-right"><button onclick="deleteMaster('${esc(m.barcode)}')" class="text-rose-600 text-xs font-semibold">ลบ</button></td>
-        </tr>`).join('');
-    }
-
-    async function saveMaster() {
-      const barcode = document.getElementById('mBarcode').value.trim();
-      const sku = document.getElementById('mSku').value.trim();
-      const name = document.getElementById('mName').value.trim();
-      if (!barcode || !name) { alert('กรุณากรอกบาร์โค้ดและชื่อสินค้า'); return; }
-
-      const { error } = await db.from(MASTER_TABLE).upsert({ barcode, sku, name }, { onConflict: 'barcode' });
-      if (error) { alert('บันทึก Master ไม่สำเร็จ: ' + error.message); return; }
-
-      document.getElementById('mBarcode').value = '';
-      document.getElementById('mSku').value = '';
-      document.getElementById('mName').value = '';
-      loadMasters();
-    }
-
-    async function deleteMaster(barcode) {
-      if (!confirm(`ลบ Master บาร์โค้ด ${barcode}?`)) return;
-      await db.from(MASTER_TABLE).delete().eq('barcode', barcode);
-      loadMasters();
-    }
-
-    function downloadMasterTemplate() {
-      const ws = XLSX.utils.aoa_to_sheet([
-        ['barcode', 'sku', 'name'],
-        ['8850000000011', 'SKU-001', 'ตัวอย่างสินค้า 1'],
-        ['8850000000028', 'SKU-002', 'ตัวอย่างสินค้า 2']
-      ]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Master');
-      XLSX.writeFile(wb, 'master_template.xlsx');
-    }
-
-    async function importMasterExcel(e) {
-      const file = e.target.files?.[0];
-      const statusEl = document.getElementById('xlsxStatus');
-      if (!file) return;
-
-      statusEl.className = 'text-xs text-slate-600 font-semibold';
-      statusEl.textContent = 'กำลังอ่านไฟล์ Excel...';
-
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const firstSheet = wb.SheetNames[0];
-        const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, raw: false, defval: '' });
-
-        if (!rowsRaw.length) {
-          statusEl.className = 'text-xs text-rose-600 font-semibold';
-          statusEl.textContent = 'ไม่พบข้อมูลในไฟล์';
-          return;
-        }
-
-        const dedupMap = new Map();
-        let skippedDup = 0;
-
-        rowsRaw.forEach((cols, idx) => {
-          const c0 = String(cols[0] ?? '').trim();
-          const c1 = String(cols[1] ?? '').trim();
-          const c2 = String(cols[2] ?? '').trim();
-          if (!c0 && !c1 && !c2) return;
-
-          const low0 = c0.toLowerCase();
-          if (idx === 0 && (low0.includes('barcode') || c0.includes('บาร์โค้ด'))) return;
-
-          const barcode = c0;
-          if (!barcode) return;
-          const sku = cols.length >= 3 ? c1 : '';
-          const name = cols.length >= 3 ? c2 : c1;
-          if (!name) return;
-
-          if (dedupMap.has(barcode)) skippedDup++;
-          dedupMap.set(barcode, { barcode, sku, name });
-        });
-
-        const rows = Array.from(dedupMap.values());
-        if (!rows.length) {
-          statusEl.className = 'text-xs text-rose-600 font-semibold';
-          statusEl.textContent = 'ไม่พบแถวที่ใช้งานได้ (ต้องมี barcode และ name)';
-          return;
-        }
-
-        const chunkSize = 500;
-        for (let i = 0; i < rows.length; i += chunkSize) {
-          const chunk = rows.slice(i, i + chunkSize);
-          const { error } = await db.from(MASTER_TABLE).upsert(chunk, { onConflict: 'barcode' });
-          if (error) throw error;
-        }
-
-        statusEl.className = 'text-xs text-emerald-700 font-semibold';
-        statusEl.textContent = `นำเข้าสำเร็จ ${rows.length.toLocaleString()} รายการ${skippedDup ? ` (ตัดบาร์โค้ดซ้ำในไฟล์ ${skippedDup} แถว)` : ''}`;
-        await loadMasters();
-      } catch (err) {
-        statusEl.className = 'text-xs text-rose-600 font-semibold';
-        statusEl.textContent = 'Error: ' + (err.message || err);
-      } finally {
-        e.target.value = '';
-      }
-    }
-
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
+    function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   </script>
 </body>
 </html>
