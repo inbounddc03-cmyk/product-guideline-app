@@ -319,7 +319,7 @@
 
   <main class="max-w-6xl mx-auto p-3 sm:p-4 no-print">
 
-    <!-- TAB 1: SCAN & SAVE (Mobile 1-col, Desktop 2-col split) -->
+    <!-- TAB 1: SCAN & SAVE -->
     <section id="tab-scan" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <div class="lg:col-span-7 space-y-4">
         <div class="racing-card p-4 space-y-2">
@@ -590,7 +590,7 @@
 
   </main>
 
-  <!-- Label Preview Modal (Mobile & Desktop Live Label Monitor) -->
+  <!-- Label Preview Modal -->
   <div id="previewModal" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
     <div class="bg-slate-950 border border-amber-500/50 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-800">
@@ -617,7 +617,7 @@
       <div class="bg-slate-900 px-4 py-3 border-t border-slate-800 flex flex-wrap gap-2 justify-between items-center">
         <div class="flex gap-2">
           <button type="button" onclick="previewEditCurrent()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-black">
-            ✏️ แก้ไข / ถ่ายใหม่
+            ✏️ แก้ไข / ตัดพื้นหลัง
           </button>
           <button type="button" onclick="previewDeleteCurrent()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold">
             🗑️ ลบรายการนี้
@@ -663,14 +663,14 @@
     </div>
   </div>
 
-  <!-- Edit Modal -->
-  <div id="editModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border-2 border-slate-900">
-      <div class="bg-slate-950 text-amber-400 px-4 py-3 flex items-center justify-between border-b-2 border-amber-500">
-        <div class="font-black text-sm">✏️ แก้ไขข้อมูลรายการ</div>
+  <!-- Edit Modal (with BG Removal Studio) -->
+  <div id="editModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-2 border-slate-900">
+      <div class="bg-slate-950 text-amber-400 px-4 py-3 flex items-center justify-between border-b-2 border-amber-500 shrink-0">
+        <div class="font-black text-sm">✏️ แก้ไขข้อมูล & ตัดพื้นหลัง</div>
         <button onclick="closeEditModal()" class="text-white text-xl leading-none px-2">&times;</button>
       </div>
-      <div class="p-4 space-y-3">
+      <div class="p-4 space-y-3 overflow-y-auto">
         <input id="editId" type="hidden" />
         <input id="editOldImageUrl" type="hidden" />
         <div>
@@ -691,14 +691,59 @@
             <input id="editName" type="text" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm" />
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-extrabold text-slate-700 mb-1">เปลี่ยนรูปสินค้า (ไม่เลือก = คงรูปเดิม)</label>
-          <input id="editImageFile" type="file" accept="image/*" onchange="previewEditImage(event)" class="block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold" />
-          <div class="mt-2 border-2 border-slate-200 rounded-xl checkerboard h-32 flex items-center justify-center overflow-hidden">
-            <img id="editImagePreview" class="max-h-full max-w-full object-contain" />
+
+        <div class="space-y-2 border-t pt-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs font-extrabold text-slate-700">รูปสินค้า & เครื่องมือตัดพื้นหลัง</label>
+            <span id="editBgStatus" class="text-[11px] font-semibold text-slate-500"></span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <input id="editImageFile" type="file" accept="image/*" onchange="handleEditImagePicked(event)" class="flex-1 min-w-[180px] text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold" />
+            <button type="button" onclick="loadExistingImageIntoEditCanvas()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400">
+              โหลดรูปเดิมมาตัดใหม่
+            </button>
+          </div>
+
+          <div class="border-2 border-amber-500 rounded-xl checkerboard h-52 relative flex items-center justify-center overflow-auto">
+            <canvas id="editCanvas" class="block max-w-full max-h-52 object-contain canvas-draw"></canvas>
+          </div>
+
+          <!-- Edit Studio Toolbar -->
+          <div class="bg-slate-900 text-white border border-slate-700 rounded-xl p-2.5 space-y-2.5">
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <button type="button" onclick="setEditBrushMode('magic')" id="editBrush-magic" class="px-2.5 py-1 rounded-lg text-xs font-bold">🪄 ดูดสีลบ</button>
+              <button type="button" onclick="setEditBrushMode('erase')" id="editBrush-erase" class="px-2.5 py-1 rounded-lg text-xs font-bold">🧹 ปากกาลบ</button>
+              <button type="button" onclick="setEditBrushMode('restore')" id="editBrush-restore" class="px-2.5 py-1 rounded-lg text-xs font-bold">✏️ ปากกาเติม</button>
+              <button type="button" onclick="undoEditCanvas()" id="editUndoBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>
+                ↩️ ย้อน (<span id="editUndoCount">0</span>)
+              </button>
+              <button type="button" onclick="runEditAutoRemoveBg()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white ml-auto">
+                ตัดขอบอัตโนมัติ
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <label class="block text-slate-300 mb-0.5">ระยะดูดสี: <span id="editMagicTolVal" class="text-amber-400">42</span></label>
+                <input id="editMagicTol" type="range" min="8" max="120" value="42" class="w-full accent-amber-500" oninput="document.getElementById('editMagicTolVal').textContent=this.value" />
+              </div>
+              <div>
+                <label class="block text-slate-300 mb-0.5">หัวปากกา: <span id="editBrushSizeVal" class="text-amber-400">22</span>px</label>
+                <input id="editBrushSize" type="range" min="4" max="70" value="22" class="w-full accent-amber-500" oninput="document.getElementById('editBrushSizeVal').textContent=this.value" />
+              </div>
+              <div>
+                <label class="block text-slate-300 mb-0.5">ตัดอัตโนมัติ: <span id="editAutoTolVal" class="text-emerald-400">38</span></label>
+                <input id="editAutoTol" type="range" min="10" max="110" value="38" class="w-full accent-emerald-500" oninput="document.getElementById('editAutoTolVal').textContent=this.value" />
+              </div>
+            </div>
           </div>
         </div>
-        <div class="flex gap-2 pt-2">
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button type="button" onclick="moveEditToScanStudio()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-2.5 rounded-xl text-xs font-extrabold">
+            เปิดในหน้าบันทึก
+          </button>
           <button onclick="closeEditModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-900 py-2.5 rounded-xl text-sm font-bold">ยกเลิก</button>
           <button id="saveEditBtn" onclick="updateItem()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl text-sm font-black">บันทึกการแก้ไข</button>
         </div>
@@ -744,8 +789,19 @@
     const MAX_UNDO = 12;
     let lookupTimer = null;
 
+    // Edit Modal BG Studio state
+    let editImageObj = null;
+    let editOrigOffscreen = null;
+    let editBrushMode = 'magic';
+    let editDrawing = false;
+    let editLastPt = null;
+    let editUndoStack = [];
+    let editImageDirty = false;
+    let editCanvasTainted = false;
+
     window.addEventListener('DOMContentLoaded', async () => {
       setupCanvasEvents();
+      setupEditCanvasEvents();
       syncLivePreview();
       await Promise.all([loadMasters(), loadItems()]);
       const el = document.getElementById('connStatus');
@@ -997,7 +1053,7 @@
       }
     }
 
-    // ========= Image & Auto Remove BG =========
+    // ========= Image & Auto Remove BG (Scan Tab) =========
     function handleImagePicked(e) {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1083,65 +1139,68 @@
       syncLivePreview();
     }
 
+    function magicEraseOnCanvas(canvas, startX, startY, tol, statusEl, onDone) {
+      const w = canvas.width, h = canvas.height;
+      const x0 = Math.max(0, Math.min(w - 1, Math.floor(startX)));
+      const y0 = Math.max(0, Math.min(h - 1, Math.floor(startY)));
+      const ctx = canvas.getContext('2d');
+      let imgData;
+      try {
+        imgData = ctx.getImageData(0, 0, w, h);
+      } catch (_) {
+        if (statusEl) statusEl.textContent = 'รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ดูดสี';
+        return;
+      }
+      const d = imgData.data;
+      const idx0 = (y0 * w + x0) * 4;
+      if (d[idx0 + 3] === 0) return;
+
+      const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2];
+      const colorDist = (i) => Math.sqrt((d[i] - tr) ** 2 + (d[i + 1] - tg) ** 2 + (d[i + 2] - tb) ** 2);
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+      const startIdx = y0 * w + x0;
+      visited[startIdx] = 1;
+      queue[tail++] = startIdx;
+      let removedCount = 0;
+
+      while (head < tail) {
+        const p = queue[head++];
+        const i = p * 4;
+        if (d[i + 3] === 0) continue;
+        const dist = colorDist(i);
+        if (dist <= tol) {
+          d[i + 3] = 0;
+          removedCount++;
+          const px = p % w, py = (p / w) | 0;
+          if (px > 0 && !visited[p - 1]) { visited[p - 1] = 1; queue[tail++] = p - 1; }
+          if (px < w - 1 && !visited[p + 1]) { visited[p + 1] = 1; queue[tail++] = p + 1; }
+          if (py > 0 && !visited[p - w]) { visited[p - w] = 1; queue[tail++] = p - w; }
+          if (py < h - 1 && !visited[p + w]) { visited[p + w] = 1; queue[tail++] = p + w; }
+        } else if (dist <= tol + 16) {
+          d[i + 3] = Math.round(((dist - tol) / 16) * d[i + 3]);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      if (statusEl) statusEl.textContent = `ดูดสีลบออกแล้ว (${removedCount.toLocaleString()} px)`;
+      if (onDone) onDone();
+    }
+
     function magicEraseAt(startX, startY) {
       const canvas = document.getElementById('bgCanvas');
       const w = canvas.width, h = canvas.height;
       const x0 = Math.max(0, Math.min(w - 1, Math.floor(startX)));
       const y0 = Math.max(0, Math.min(h - 1, Math.floor(startY)));
-
       const ctx = canvas.getContext('2d');
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-
+      const d = ctx.getImageData(0, 0, w, h).data;
       const idx0 = (y0 * w + x0) * 4;
-      if (d[idx0 + 3] === 0) return;
-
-      const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2];
-      document.getElementById('pickedSwatch').style.backgroundColor = `rgb(${tr},${tg},${tb})`;
-      document.getElementById('pickedColorBadge').lastChild.textContent = ` #${[tr,tg,tb].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}`;
-
-      const tol = Number(document.getElementById('magicTolSlider').value);
-      const contiguous = document.getElementById('magicContiguous').checked;
-      const colorDist = (i) => Math.sqrt((d[i] - tr) ** 2 + (d[i + 1] - tg) ** 2 + (d[i + 2] - tb) ** 2);
-
-      let removedCount = 0;
-      if (!contiguous) {
-        for (let i = 0; i < d.length; i += 4) {
-          if (d[i + 3] === 0) continue;
-          const dist = colorDist(i);
-          if (dist <= tol) { d[i + 3] = 0; removedCount++; }
-          else if (dist <= tol + 16) { d[i + 3] = Math.round(((dist - tol) / 16) * d[i + 3]); }
-        }
-      } else {
-        const visited = new Uint8Array(w * h);
-        const queue = new Int32Array(w * h);
-        let head = 0, tail = 0;
-        const startIdx = y0 * w + x0;
-        visited[startIdx] = 1;
-        queue[tail++] = startIdx;
-
-        while (head < tail) {
-          const p = queue[head++];
-          const i = p * 4;
-          if (d[i + 3] === 0) continue;
-          const dist = colorDist(i);
-          if (dist <= tol) {
-            d[i + 3] = 0;
-            removedCount++;
-            const px = p % w, py = (p / w) | 0;
-            if (px > 0 && !visited[p - 1]) { visited[p - 1] = 1; queue[tail++] = p - 1; }
-            if (px < w - 1 && !visited[p + 1]) { visited[p + 1] = 1; queue[tail++] = p + 1; }
-            if (py > 0 && !visited[p - w]) { visited[p - w] = 1; queue[tail++] = p - w; }
-            if (py < h - 1 && !visited[p + w]) { visited[p + w] = 1; queue[tail++] = p + w; }
-          } else if (dist <= tol + 16) {
-            d[i + 3] = Math.round(((dist - tol) / 16) * d[i + 3]);
-          }
-        }
+      if (d[idx0 + 3] !== 0) {
+        const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2];
+        document.getElementById('pickedSwatch').style.backgroundColor = `rgb(${tr},${tg},${tb})`;
+        document.getElementById('pickedColorBadge').lastChild.textContent = ` #${[tr,tg,tb].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}`;
       }
-
-      ctx.putImageData(imgData, 0, 0);
-      document.getElementById('bgStatus').textContent = `ดูดสีลบออกแล้ว (${removedCount.toLocaleString()} px)`;
-      syncLivePreview();
+      magicEraseOnCanvas(canvas, startX, startY, Number(document.getElementById('magicTolSlider').value), document.getElementById('bgStatus'), syncLivePreview);
     }
 
     function setBrushMode(mode) {
@@ -1194,24 +1253,21 @@
       };
     }
 
-    function strokeBrushSegment(fromPt, toPt) {
-      const canvas = document.getElementById('bgCanvas');
+    function strokeBrushSegmentOn(canvas, origOffscreen, mode, size, fromPt, toPt) {
       const ctx = canvas.getContext('2d');
-      const size = Number(document.getElementById('brushSizeSlider').value);
-
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.lineWidth = size;
 
-      if (brushMode === 'erase') {
+      if (mode === 'erase') {
         ctx.globalCompositeOperation = 'destination-out';
         ctx.strokeStyle = 'rgba(0,0,0,1)';
         ctx.beginPath();
         ctx.moveTo(fromPt.x, fromPt.y);
         ctx.lineTo(toPt.x, toPt.y);
         ctx.stroke();
-      } else if (brushMode === 'restore' && origOffscreenCanvas) {
+      } else if (mode === 'restore' && origOffscreen) {
         const mask = document.createElement('canvas');
         mask.width = canvas.width;
         mask.height = canvas.height;
@@ -1225,7 +1281,7 @@
         mctx.lineTo(toPt.x, toPt.y);
         mctx.stroke();
         mctx.globalCompositeOperation = 'source-in';
-        mctx.drawImage(origOffscreenCanvas, 0, 0);
+        mctx.drawImage(origOffscreen, 0, 0);
         ctx.globalCompositeOperation = 'source-over';
         ctx.drawImage(mask, 0, 0);
       }
@@ -1259,7 +1315,7 @@
           isDrawing = true;
           canvas.setPointerCapture(e.pointerId);
           lastPt = pt;
-          strokeBrushSegment(pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
+          strokeBrushSegmentOn(canvas, origOffscreenCanvas, brushMode, Number(document.getElementById('brushSizeSlider').value), pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
         }
       });
 
@@ -1273,7 +1329,7 @@
         if (!isDrawing) return;
         e.preventDefault();
         const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
-        strokeBrushSegment(lastPt, pt);
+        strokeBrushSegmentOn(canvas, origOffscreenCanvas, brushMode, Number(document.getElementById('brushSizeSlider').value), lastPt, pt);
         lastPt = pt;
       });
 
@@ -1507,8 +1563,7 @@
 
     function previewEditCurrent() {
       if (!previewItemId) return;
-      const id = previewItemId;
-      openEditModal(id);
+      openEditModal(previewItemId);
     }
 
     async function previewDeleteCurrent() {
@@ -1538,6 +1593,7 @@
       renderList();
     }
 
+    // ========= Edit Modal + BG Studio =========
     function openEditModal(id) {
       const it = allItems.find(x => String(x.id) === String(id));
       if (!it) return;
@@ -1548,20 +1604,240 @@
       document.getElementById('editSku').value = it.sku || '';
       document.getElementById('editName').value = it.name || '';
       document.getElementById('editImageFile').value = '';
-      const img = document.getElementById('editImagePreview');
-      img.src = it.image_url || '';
-      img.classList.toggle('hidden', !it.image_url);
+      editImageDirty = false;
+      editCanvasTainted = false;
+      editUndoStack = [];
+      updateEditUndoUI();
+      setEditBrushMode('magic');
+
       const modal = document.getElementById('editModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+
+      if (it.image_url) loadExistingImageIntoEditCanvas();
+      else clearEditCanvas();
     }
 
-    function previewEditImage(e) {
+    function clearEditCanvas() {
+      const canvas = document.getElementById('editCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 300;
+      canvas.height = 180;
+      ctx.clearRect(0, 0, 300, 180);
+      editImageObj = null;
+      editOrigOffscreen = null;
+      document.getElementById('editBgStatus').textContent = 'ไม่มีรูปภาพ';
+    }
+
+    function loadExistingImageIntoEditCanvas() {
+      const url = document.getElementById('editOldImageUrl').value;
+      if (!url) { clearEditCanvas(); return; }
+      const statusEl = document.getElementById('editBgStatus');
+      statusEl.textContent = 'กำลังโหลดรูปเดิม...';
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        drawImgToEditCanvas(img, false);
+        editCanvasTainted = false;
+        statusEl.textContent = 'พร้อมตัดพื้นหลังรูปเดิม';
+      };
+      img.onerror = () => {
+        const fallback = new Image();
+        fallback.onload = () => {
+          drawImgToEditCanvas(fallback, false);
+          editCanvasTainted = true;
+          statusEl.textContent = 'ดูรูปได้ (ติด CORS — อัปโหลดไฟล์ใหม่หากต้องการดูดสี)';
+        };
+        fallback.src = url;
+      };
+      img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+    }
+
+    function handleEditImagePicked(e) {
       const file = e.target.files?.[0];
-      const img = document.getElementById('editImagePreview');
       if (!file) return;
-      img.src = URL.createObjectURL(file);
-      img.classList.remove('hidden');
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          drawImgToEditCanvas(img, true);
+          editCanvasTainted = false;
+          runEditAutoRemoveBg();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function drawImgToEditCanvas(img, markDirty) {
+      editImageObj = img;
+      const canvas = document.getElementById('editCanvas');
+      const maxDim = 800;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      editOrigOffscreen = document.createElement('canvas');
+      editOrigOffscreen.width = w;
+      editOrigOffscreen.height = h;
+      try {
+        editOrigOffscreen.getContext('2d').drawImage(canvas, 0, 0);
+      } catch (_) {}
+
+      editUndoStack = [];
+      updateEditUndoUI();
+      editImageDirty = markDirty;
+    }
+
+    function runEditAutoRemoveBg() {
+      if (!editImageObj || editCanvasTainted) return;
+      pushEditUndoSnapshot();
+      const canvas = document.getElementById('editCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(editImageObj, 0, 0, w, h);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const tol = Number(document.getElementById('editAutoTol').value);
+      const samplePts = [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[Math.floor(w/2),0],[0,Math.floor(h/2)],[w-1,Math.floor(h/2)]];
+      let br = 0, bg = 0, bb = 0;
+      samplePts.forEach(([x, y]) => { const i = (y * w + x) * 4; br += d[i]; bg += d[i+1]; bb += d[i+2]; });
+      br /= samplePts.length; bg /= samplePts.length; bb /= samplePts.length;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.sqrt((d[i]-br)**2 + (d[i+1]-bg)**2 + (d[i+2]-bb)**2);
+        if (dist < tol) d[i+3] = 0;
+        else if (dist < tol + 18) d[i+3] = Math.round(((dist - tol) / 18) * 255);
+      }
+      ctx.putImageData(imgData, 0, 0);
+      editImageDirty = true;
+      document.getElementById('editBgStatus').textContent = 'ตัดขอบอัตโนมัติแล้ว (พร้อมบันทึก)';
+    }
+
+    function setEditBrushMode(mode) {
+      editBrushMode = mode;
+      ['magic', 'erase', 'restore'].forEach(m => {
+        const btn = document.getElementById(`editBrush-${m}`);
+        const activeCls = m === 'magic' ? 'bg-purple-600 text-white ring-2 ring-purple-300'
+          : m === 'erase' ? 'bg-rose-600 text-white ring-2 ring-rose-300'
+          : 'bg-emerald-600 text-white ring-2 ring-emerald-300';
+        btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${m === mode ? activeCls : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`;
+      });
+    }
+
+    function pushEditUndoSnapshot() {
+      const canvas = document.getElementById('editCanvas');
+      if (!canvas.width || !canvas.height) return;
+      try {
+        editUndoStack.push(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
+        if (editUndoStack.length > MAX_UNDO) editUndoStack.shift();
+        updateEditUndoUI();
+      } catch (_) {}
+    }
+
+    function undoEditCanvas() {
+      if (!editUndoStack.length) return;
+      const canvas = document.getElementById('editCanvas');
+      canvas.getContext('2d').putImageData(editUndoStack.pop(), 0, 0);
+      updateEditUndoUI();
+    }
+
+    function updateEditUndoUI() {
+      document.getElementById('editUndoCount').textContent = editUndoStack.length;
+      document.getElementById('editUndoBtn').disabled = editUndoStack.length === 0;
+    }
+
+    function setupEditCanvasEvents() {
+      const canvas = document.getElementById('editCanvas');
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!editImageObj) return;
+        e.preventDefault();
+        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
+        if (editBrushMode === 'magic') {
+          if (editCanvasTainted) {
+            document.getElementById('editBgStatus').textContent = 'รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ดูดสี';
+            return;
+          }
+          pushEditUndoSnapshot();
+          magicEraseOnCanvas(canvas, pt.x, pt.y, Number(document.getElementById('editMagicTol').value), document.getElementById('editBgStatus'), () => { editImageDirty = true; });
+          return;
+        }
+        pushEditUndoSnapshot();
+        editDrawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        editLastPt = pt;
+        strokeBrushSegmentOn(canvas, editOrigOffscreen, editBrushMode, Number(document.getElementById('editBrushSize').value), pt, { x: pt.x + 0.01, y: pt.y + 0.01 });
+        editImageDirty = true;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!editDrawing) return;
+        e.preventDefault();
+        const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
+        strokeBrushSegmentOn(canvas, editOrigOffscreen, editBrushMode, Number(document.getElementById('editBrushSize').value), editLastPt, pt);
+        editLastPt = pt;
+      });
+
+      const stopEdit = (e) => {
+        editDrawing = false;
+        editLastPt = null;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      canvas.addEventListener('pointerup', stopEdit);
+      canvas.addEventListener('pointercancel', stopEdit);
+    }
+
+    function moveEditToScanStudio() {
+      const loc = document.getElementById('editLocation').value.trim();
+      const bc = document.getElementById('editBarcode').value.trim();
+      const sku = document.getElementById('editSku').value.trim();
+      const name = document.getElementById('editName').value.trim();
+      const canvas = document.getElementById('editCanvas');
+
+      document.getElementById('locationInput').value = loc;
+      document.getElementById('barcodeInput').value = bc;
+      document.getElementById('skuInput').value = sku;
+      document.getElementById('nameInput').value = name;
+
+      if (editImageObj && !editCanvasTainted) {
+        const dataUrl = canvas.toDataURL('image/png');
+        const img = new Image();
+        img.onload = () => {
+          origImageObj = img;
+          useOriginalImage = true;
+          undoStack = [];
+          updateUndoUI();
+          document.getElementById('toggleUseOrigBtn').textContent = 'ตัด BG';
+          document.getElementById('origPreview').src = dataUrl;
+          document.getElementById('previewBox').classList.remove('hidden');
+          const bgCanvas = document.getElementById('bgCanvas');
+          bgCanvas.width = canvas.width;
+          bgCanvas.height = canvas.height;
+          bgCanvas.getContext('2d').drawImage(canvas, 0, 0);
+          origOffscreenCanvas = document.createElement('canvas');
+          origOffscreenCanvas.width = canvas.width;
+          origOffscreenCanvas.height = canvas.height;
+          origOffscreenCanvas.getContext('2d').drawImage(canvas, 0, 0);
+          document.getElementById('bgStatus').textContent = 'รับรูปจากหน้าแก้ไขแล้ว';
+          setBrushMode('magic');
+          syncLivePreview();
+        };
+        img.src = dataUrl;
+      }
+      closeEditModal();
+      closePreviewModal();
+      switchTab('scan');
     }
 
     function closeEditModal() {
@@ -1588,15 +1864,17 @@
       btn.textContent = 'กำลังบันทึก...';
 
       try {
-        const file = document.getElementById('editImageFile').files?.[0];
-        if (file) {
-          const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-          const fileName = `edit_${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g, '')}.${ext}`;
-          const { error: upErr } = await db.storage
-            .from(IMAGE_BUCKET)
-            .upload(fileName, file, { contentType: file.type || 'image/png', upsert: false });
-          if (upErr) throw upErr;
-          image_url = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
+        if (editImageDirty && editImageObj && !editCanvasTainted) {
+          const canvas = document.getElementById('editCanvas');
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (blob) {
+            const fileName = `edit_${id}_${Date.now()}_${barcode.replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
+            const { error: upErr } = await db.storage
+              .from(IMAGE_BUCKET)
+              .upload(fileName, blob, { contentType: 'image/png', upsert: false });
+            if (upErr) throw upErr;
+            image_url = db.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
+          }
         }
 
         const { error } = await db
@@ -1607,7 +1885,7 @@
 
         closeEditModal();
         await loadItems();
-        alert('อัปเดตข้อมูลเรียบร้อย!');
+        alert('อัปเดตข้อมูลและรูปภาพเรียบร้อย!');
       } catch (err) {
         alert('แก้ไขไม่สำเร็จ: ' + err.message);
       } finally {
