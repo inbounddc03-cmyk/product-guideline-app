@@ -84,7 +84,6 @@
       max-height: 100% !important;
     }
 
-    /* Scanner viewport helper */
     .scanner-stage {
       position: relative;
       overflow: hidden;
@@ -110,7 +109,6 @@
       z-index: 10;
     }
 
-    /* Landscape Label Card */
     .td-sheet {
       width: 100%;
       box-sizing: border-box;
@@ -469,7 +467,7 @@
     </div>
   </div>
 
-  <!-- Scanner Modal (Upgraded Zoom + Tap Focus + Laser Guide) -->
+  <!-- Scanner Modal -->
   <div id="scannerModal" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-slate-950 border border-amber-500/50 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-800">
@@ -717,7 +715,7 @@
       } catch (_) {}
     }
 
-    // ========= Scanner (Easier & Wider) =========
+    // ========= Scanner =========
     function applyScanResult(decodedText) {
       if (scanLocked) return;
       const val = (decodedText || '').trim();
@@ -784,13 +782,11 @@
         const video = document.querySelector('#qrReader video');
         if (video && video.readyState >= 2 && video.videoWidth > 0) {
           try {
-            // 1) Try full frame
             const codes = await nativeDetector.detect(video);
             if (codes && codes.length > 0 && codes[0].rawValue) {
               applyScanResult(codes[0].rawValue);
               return;
             }
-            // 2) Fallback: horizontal center strip crop for long location barcodes
             const vw = video.videoWidth, vh = video.videoHeight;
             const stripH = Math.max(120, Math.round(vh * 0.34));
             const stripY = Math.round((vh - stripH) / 2);
@@ -825,29 +821,43 @@
 
       html5Qr = new Html5Qrcode('qrReader', { verbose: false });
       const isLocation = targetInputId === 'locationInput';
+      const qrConfig = {
+        fps: 24,
+        qrbox: (vw, vh) => isLocation
+          ? { width: Math.min(Math.floor(vw * 0.96), 540), height: Math.min(Math.floor(vh * 0.32), 140) }
+          : { width: Math.min(Math.floor(vw * 0.94), 460), height: Math.min(Math.floor(vh * 0.38), 190) },
+        videoConstraints: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+      };
 
       try {
         await html5Qr.start(
-          {
-            facingMode: 'environment',
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          {
-            fps: 24,
-            qrbox: (vw, vh) => isLocation
-              ? { width: Math.min(Math.floor(vw * 0.96), 540), height: Math.min(Math.floor(vh * 0.32), 140) }
-              : { width: Math.min(Math.floor(vw * 0.94), 460), height: Math.min(Math.floor(vh * 0.38), 190) },
-            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-          },
+          { facingMode: 'environment' },
+          qrConfig,
           (decodedText) => applyScanResult(decodedText),
           () => {}
         );
         setTimeout(() => triggerTapFocus(), 350);
         startNativeFastLoop();
       } catch (err) {
-        alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err + ')');
-        closeScanner();
+        try {
+          delete qrConfig.videoConstraints;
+          await html5Qr.start(
+            { facingMode: 'environment' },
+            qrConfig,
+            (decodedText) => applyScanResult(decodedText),
+            () => {}
+          );
+          setTimeout(() => triggerTapFocus(), 350);
+          startNativeFastLoop();
+        } catch (err2) {
+          alert('ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์กล้อง และเปิดผ่านลิงก์ https:// (Error: ' + err2 + ')');
+          closeScanner();
+        }
       }
     }
 
