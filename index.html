@@ -285,6 +285,9 @@
                 <button type="button" onclick="setBrushMode('erase')" id="brushBtn-erase" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">🧹 ปากกาลบ</button>
                 <button type="button" onclick="setBrushMode('restore')" id="brushBtn-restore" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">✏️ ปากกาเติม</button>
                 <button type="button" onclick="setBrushMode('pan')" id="brushBtn-pan" class="px-2.5 py-1.5 rounded-lg text-xs font-bold">✋ เลื่อนดู</button>
+                <button type="button" onclick="rotateScanImage(-90)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400" title="หมุนซ้าย 90°">↶ หมุนซ้าย 90°</button>
+                <button type="button" onclick="rotateScanImage(90)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400" title="หมุนขวา 90°">↷ หมุนขวา 90°</button>
+                <button type="button" onclick="flipScanImageHorizontal()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-amber-300 hover:bg-slate-700" title="กลับด้านแนวนอน">⇄ กลับด้าน</button>
                 <button type="button" onclick="undoCanvas()" id="undoBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>↩️ ย้อน (<span id="undoCount">0</span>)</button>
                 <button type="button" onclick="runRemoveBg(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 sm:ml-auto">รีเซ็ต</button>
               </div>
@@ -553,6 +556,9 @@
               <button type="button" onclick="setEditBrushMode('magic')" id="editBrush-magic" class="px-2.5 py-1 rounded-lg text-xs font-bold">🪄 ดูดสีลบ</button>
               <button type="button" onclick="setEditBrushMode('erase')" id="editBrush-erase" class="px-2.5 py-1 rounded-lg text-xs font-bold">🧹 ปากกาลบ</button>
               <button type="button" onclick="setEditBrushMode('restore')" id="editBrush-restore" class="px-2.5 py-1 rounded-lg text-xs font-bold">✏️ ปากกาเติม</button>
+              <button type="button" onclick="rotateEditImage(-90)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400" title="หมุนซ้าย 90°">↶ หมุนซ้าย 90°</button>
+              <button type="button" onclick="rotateEditImage(90)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400" title="หมุนขวา 90°">↷ หมุนขวา 90°</button>
+              <button type="button" onclick="flipEditImageHorizontal()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-amber-300 hover:bg-slate-700" title="กลับด้านแนวนอน">⇄ กลับด้าน</button>
               <button type="button" onclick="undoEditCanvas()" id="editUndoBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 disabled:opacity-40" disabled>↩️ ย้อน (<span id="editUndoCount">0</span>)</button>
               <button type="button" onclick="runEditAutoRemoveBg()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white ml-auto">ตัดขอบอัตโนมัติ</button>
             </div>
@@ -713,6 +719,103 @@
         if (bc) JsBarcode('#liveBcProd', bc, { format: 'CODE128', width: 1.4, height: 32, displayValue: false, margin: 0 });
         else document.getElementById('liveBcProd').innerHTML = '';
       } catch (_) {}
+    }
+
+    // ========= Transform Helpers (Rotate / Flip) =========
+    function transformCanvasGeometry(canvas, op) {
+      const w = canvas.width, h = canvas.height;
+      if (!w || !h) return;
+      const tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      tmp.getContext('2d').drawImage(canvas, 0, 0);
+
+      if (op === 'rot90' || op === 'rot-90') {
+        canvas.width = h; canvas.height = w;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      if (op === 'rot90') {
+        ctx.translate(canvas.width, 0);
+        ctx.rotate(Math.PI / 2);
+      } else if (op === 'rot-90') {
+        ctx.translate(0, canvas.height);
+        ctx.rotate(-Math.PI / 2);
+      } else if (op === 'flipH') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(tmp, 0, 0);
+      ctx.restore();
+    }
+
+    function transformOffscreenGeometry(offscreen, op) {
+      if (!offscreen || !offscreen.width || !offscreen.height) return;
+      transformCanvasGeometry(offscreen, op);
+    }
+
+    function syncOrigImageFromCanvas(canvas, onDone) {
+      const dataUrl = canvas.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => {
+        origImageObj = img;
+        document.getElementById('origPreview').src = dataUrl;
+        if (onDone) onDone();
+      };
+      img.src = dataUrl;
+    }
+
+    function rotateScanImage(deg) {
+      if (!origImageObj) return;
+      const op = deg > 0 ? 'rot90' : 'rot-90';
+      pushUndoSnapshot();
+      const canvas = document.getElementById('bgCanvas');
+      transformCanvasGeometry(canvas, op);
+      transformOffscreenGeometry(origOffscreenCanvas, op);
+      resetZoom();
+      syncOrigImageFromCanvas(canvas, () => {
+        document.getElementById('bgStatus').textContent = deg > 0 ? 'หมุนขวา 90° แล้ว' : 'หมุนซ้าย 90° แล้ว';
+        syncLivePreview();
+      });
+    }
+
+    function flipScanImageHorizontal() {
+      if (!origImageObj) return;
+      pushUndoSnapshot();
+      const canvas = document.getElementById('bgCanvas');
+      transformCanvasGeometry(canvas, 'flipH');
+      transformOffscreenGeometry(origOffscreenCanvas, 'flipH');
+      syncOrigImageFromCanvas(canvas, () => {
+        document.getElementById('bgStatus').textContent = 'กลับด้านแนวนอนแล้ว';
+        syncLivePreview();
+      });
+    }
+
+    function applyEditTransform(op, label) {
+      if (!editImageObj) return;
+      const canvas = document.getElementById('editCanvas');
+      if (editCanvasTainted && op !== 'flipH') {
+        document.getElementById('editBgStatus').textContent = 'รูปเดิมติด CORS — อัปโหลดไฟล์ใหม่เพื่อหมุนและบันทึก';
+        return;
+      }
+      pushEditUndoSnapshot();
+      transformCanvasGeometry(canvas, op);
+      transformOffscreenGeometry(editOrigOffscreen, op);
+      editImageDirty = true;
+      document.getElementById('editBgStatus').textContent = `${label} (พร้อมบันทึก)`;
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => { editImageObj = img; };
+      img.src = dataUrl;
+    }
+
+    function rotateEditImage(deg) {
+      applyEditTransform(deg > 0 ? 'rot90' : 'rot-90', deg > 0 ? 'หมุนขวา 90° แล้ว' : 'หมุนซ้าย 90° แล้ว');
+    }
+
+    function flipEditImageHorizontal() {
+      applyEditTransform('flipH', 'กลับด้านแนวนอนแล้ว');
     }
 
     // ========= Scanner =========
