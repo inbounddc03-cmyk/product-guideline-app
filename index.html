@@ -721,6 +721,27 @@
       } catch (_) {}
     }
 
+    // ========= Safe Image Blob Loader =========
+    async function loadImageBlobSafe(url) {
+      const cleanUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+      const res = await fetch(cleanUrl, { mode: 'cors' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve(img);
+        };
+        img.onerror = (e) => {
+          URL.revokeObjectURL(objectUrl);
+          reject(e);
+        };
+        img.src = objectUrl;
+      });
+    }
+
     // ========= Transform Helpers (Rotate / Flip) =========
     function transformCanvasGeometry(canvas, op) {
       const w = canvas.width, h = canvas.height;
@@ -1268,19 +1289,23 @@
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = size;
+      ctx.lineWidth = Math.max(2, Number(size) || 22);
       if (mode === 'erase') {
         ctx.globalCompositeOperation = 'destination-out';
         ctx.strokeStyle = 'rgba(0,0,0,1)';
         ctx.beginPath(); ctx.moveTo(fromPt.x, fromPt.y); ctx.lineTo(toPt.x, toPt.y); ctx.stroke();
-      } else if (mode === 'restore' && origOffscreen) {
+      } else if (mode === 'restore') {
+        if (!origOffscreen || !origOffscreen.width || !origOffscreen.height) {
+          ctx.restore();
+          return;
+        }
         const mask = document.createElement('canvas');
         mask.width = canvas.width; mask.height = canvas.height;
         const mctx = mask.getContext('2d');
-        mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.lineWidth = size; mctx.strokeStyle = '#fff';
+        mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.lineWidth = ctx.lineWidth; mctx.strokeStyle = '#ffffff';
         mctx.beginPath(); mctx.moveTo(fromPt.x, fromPt.y); mctx.lineTo(toPt.x, toPt.y); mctx.stroke();
         mctx.globalCompositeOperation = 'source-in';
-        mctx.drawImage(origOffscreen, 0, 0);
+        mctx.drawImage(origOffscreen, 0, 0, mask.width, mask.height);
         ctx.globalCompositeOperation = 'source-over';
         ctx.drawImage(mask, 0, 0);
       }
@@ -1473,34 +1498,42 @@
       editImageObj = null; editOrigOffscreen = null; document.getElementById('editBgStatus').textContent = 'ไม่มีรูปภาพ';
     }
 
-    function loadExistingImageIntoEditCanvas() {
+    async function loadExistingImageIntoEditCanvas() {
       const url = document.getElementById('editOldImageUrl').value;
       if (!url) { clearEditCanvas(); return; }
       const statusEl = document.getElementById('editBgStatus'); statusEl.textContent = 'กำลังโหลดรูปเดิม...';
-      const img = new Image(); img.crossOrigin = 'anonymous';
-      img.onload = () => { drawImgToEditCanvas(img, false); editCanvasTainted = false; statusEl.textContent = 'พร้อมตัดพื้นหลังรูปเดิม'; };
-      img.onerror = () => {
+      try {
+        const img = await loadImageBlobSafe(url);
+        drawImgToEditCanvas(img, false);
+        statusEl.textContent = 'พร้อมตัดพื้นหลัง & ใช้ปากกาเติม';
+      } catch (_) {
         const fb = new Image();
-        fb.onload = () => { drawImgToEditCanvas(fb, false); editCanvasTainted = true; statusEl.textContent = 'ดูรูปได้ (ติด CORS — อัปโหลดไฟล์ใหม่หากต้องการดูดสี)'; };
+        fb.onload = () => {
+          const c = document.getElementById('editCanvas');
+          c.width = fb.width || 300; c.height = fb.height || 180;
+          c.getContext('2d').drawImage(fb, 0, 0, c.width, c.height);
+          editImageObj = fb; editOrigOffscreen = null; editCanvasTainted = true;
+          statusEl.textContent = 'ดูรูปได้ แต่ติด CORS — อัปโหลดไฟล์ใหม่เพื่อใช้ปากกาเติม/ดูดสี';
+        };
         fb.src = url;
-      };
-      img.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+      }
     }
 
     function handleEditImagePicked(e) {
       const file = e.target.files?.[0]; if (!file) return;
       const r = new FileReader();
-      r.onload = (ev) => { const img = new Image(); img.onload = () => { drawImgToEditCanvas(img, true); editCanvasTainted = false; runEditAutoRemoveBg(); }; img.src = ev.target.result; };
+      r.onload = (ev) => { const img = new Image(); img.onload = () => { drawImgToEditCanvas(img, true); runEditAutoRemoveBg(); }; img.src = ev.target.result; };
       r.readAsDataURL(file);
     }
 
     function drawImgToEditCanvas(img, markDirty) {
       editImageObj = img; const c = document.getElementById('editCanvas');
-      let w = img.width, h = img.height;
+      let w = img.width || 300, h = img.height || 180;
       if (w > 800 || h > 800) { const r = Math.min(800/w, 800/h); w = Math.round(w*r); h = Math.round(h*r); }
       c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.clearRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
       editOrigOffscreen = document.createElement('canvas'); editOrigOffscreen.width = w; editOrigOffscreen.height = h;
-      try { editOrigOffscreen.getContext('2d').drawImage(c,0,0); } catch (_) {}
+      const octx = editOrigOffscreen.getContext('2d'); octx.clearRect(0,0,w,h); octx.drawImage(img,0,0,w,h);
+      editCanvasTainted = false;
       editUndoStack = []; updateEditUndoUI(); editImageDirty = markDirty;
     }
 
@@ -1558,7 +1591,9 @@
           origImageObj=img; useOriginalImage=true; undoStack=[]; updateUndoUI();
           document.getElementById('origPreview').src=dataUrl; document.getElementById('previewBox').classList.remove('hidden');
           const bg=document.getElementById('bgCanvas'); bg.width=canvas.width; bg.height=canvas.height; bg.getContext('2d').drawImage(canvas,0,0);
-          origOffscreenCanvas=document.createElement('canvas'); origOffscreenCanvas.width=canvas.width; origOffscreenCanvas.height=canvas.height; origOffscreenCanvas.getContext('2d').drawImage(canvas,0,0);
+          origOffscreenCanvas=document.createElement('canvas'); origOffscreenCanvas.width=canvas.width; origOffscreenCanvas.height=canvas.height;
+          if (editOrigOffscreen) origOffscreenCanvas.getContext('2d').drawImage(editOrigOffscreen,0,0);
+          else origOffscreenCanvas.getContext('2d').drawImage(canvas,0,0);
           document.getElementById('bgStatus').textContent='รับรูปจากหน้าแก้ไขแล้ว'; setBrushMode('magic'); syncLivePreview();
         };
         img.src=dataUrl;
